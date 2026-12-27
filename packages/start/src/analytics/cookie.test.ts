@@ -93,7 +93,7 @@ describe("getDistinctId", () => {
 
     // Reported, not silenced: the recursion breaks by dropping the id instead.
     expect(mockedCapture).toHaveBeenCalledTimes(1);
-    expect(mockedCapture.mock.calls[0][1]).toBeUndefined();
+    expect(mockedCapture.mock.calls[0][1]?.distinctId).toBeUndefined();
   });
 });
 
@@ -105,6 +105,8 @@ describe("distinctIdFromRequest", () => {
 
     expect(id).toBeUndefined();
     expect(mockedCapture).toHaveBeenCalledTimes(1);
-    expect(mockedCapture.mock.calls[0][2]).toMatchObject({ type: "SERVICE" });
+    expect(mockedCapture.mock.calls[0][1]?.properties).toMatchObject({
+      type: "SERVICE",
+    });
   });
 });

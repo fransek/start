@@ -1,6 +1,6 @@
 import { waitUntil } from "@vercel/functions";
 import type { Context, Next } from "hono";
-import { routePath } from "hono/route";
+import { matchedRoutes, routePath } from "hono/route";
 import { ERROR_ID_HEADER, REQUEST_ID_HEADER } from "../api/headers";
 import { isInProcessRequest } from "../api/in-process";
 import { getRequestId } from "../api/utils";
@@ -10,6 +10,19 @@ import { maskUrl } from "./url";
 
 export { ERROR_ID_HEADER, REQUEST_ID_HEADER };
 const AUTH_PATH = "/api/auth/";
+
+/**
+ * The pattern of the route that handled the request, read after `next()`.
+ * `routePath(c)` names it under Hono 4 only: from Hono 5 it is the calling
+ * middleware's own path, `/api/*`. The last match is no substitute, since for
+ * `/users/me` that is a `/users/:id` registered after it. So this takes the
+ * first match for a specific method, which middleware never is, and falls back
+ * to the last match for an `.all()` route or a path nothing handles.
+ */
+function respondingRoute(c: Context) {
+  const handler = matchedRoutes(c).find(({ method }) => method !== "ALL");
+  return handler?.path ?? routePath(c, -1);
+}
 
 export async function analyticsMiddleware(c: Context, next: Next) {
   // Server rendering calls the API in-process for every loader on the page, and
@@ -23,7 +36,7 @@ export async function analyticsMiddleware(c: Context, next: Next) {
   await next();
 
   const ms = Math.round(performance.now() - start);
-  const route = routePath(c);
+  const route = respondingRoute(c);
   // Better Auth carries live credentials in its paths and queries: the emailed
   // reset link is `/api/auth/reset-password/<token>`, and the token still works
   // until the form posts, so anyone reading PostHog could take the account over.
