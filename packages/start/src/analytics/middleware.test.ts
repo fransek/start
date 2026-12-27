@@ -21,7 +21,13 @@ const app = new Hono()
   .basePath("/api")
   .use(analyticsMiddleware)
   .get("/auth/*", (c) => c.redirect(`/reset-password?token=${TOKEN}`))
-  .get("/users/:username", (c) => c.json({}));
+  .use("/users/*", async (c, next) => {
+    if (c.req.query("blocked")) return c.json({}, 403);
+    await next();
+  })
+  .get("/users/me", (c) => c.json({}))
+  .get("/users/:username", (c) => c.json({}))
+  .all("/webhook", (c) => c.json({}));
 
 function capturedProperties() {
   expect(mockedCapture).toHaveBeenCalledTimes(1);
@@ -78,5 +84,35 @@ describe("analyticsMiddleware", () => {
       status: 200,
     });
     expect(JSON.stringify(properties)).not.toContain("private");
+  });
+
+  it("names the route that answered, not a later one that also matches", async () => {
+    await app.request("/api/users/me");
+
+    expect(capturedProperties().route).toBe("/api/users/me");
+  });
+
+  it("names the route a middleware kept from running", async () => {
+    await app.request("/api/users/john.doe?blocked=1");
+
+    expect(capturedProperties()).toMatchObject({
+      route: "/api/users/:username",
+      status: 403,
+    });
+  });
+
+  it("names a route for every method", async () => {
+    await app.request("/api/webhook", { method: "POST" });
+
+    expect(capturedProperties().route).toBe("/api/webhook");
+  });
+
+  it("names the middleware's own route for a path nothing handles", async () => {
+    await app.request("/api/nowhere");
+
+    expect(capturedProperties()).toMatchObject({
+      route: "/api/*",
+      status: 404,
+    });
   });
 });

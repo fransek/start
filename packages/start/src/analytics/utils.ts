@@ -24,11 +24,10 @@ function withPostHog(fn: (posthog: PostHog) => void) {
 export const captureAppError = createIsomorphicFn()
   .server((error: AppError, disableDistinctId?: boolean) => {
     waitUntil(
-      phServerClient.captureExceptionImmediate(
-        error,
+      phServerClient.captureExceptionImmediate(error, {
         // Asking would call straight back into the lookup that failed.
-        disableDistinctId ? undefined : getDistinctId(),
-        {
+        distinctId: disableDistinctId ? undefined : getDistinctId(),
+        properties: {
           type: error.type,
           severity: error.severity,
           description: error.description,
@@ -37,7 +36,7 @@ export const captureAppError = createIsomorphicFn()
           id: error.id,
           requestId: error.requestId,
         },
-      ),
+      }),
     );
   })
   .client((error: AppError, _?: boolean) => {
