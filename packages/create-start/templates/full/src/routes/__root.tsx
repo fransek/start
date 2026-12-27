@@ -59,18 +59,24 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
         <OpenGraphLocales locale={locale} />
       </head>
-      <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
+      <body className="bg-background font-sans text-foreground antialiased">
         <PostHogProvider>
-          <Header />
-          <main className="flex flex-1 flex-col items-center px-4 py-16 sm:py-24">
-            <ErrorBoundary
-              resetKeys={[href]}
-              reload={() => void router.invalidate()}
-            >
-              <Suspense>{children}</Suspense>
-            </ErrorBoundary>
-          </main>
-          <Footer />
+          {/* The page is one stacking context: its own z-indexes (the sticky
+              header, an input's icon) order it inside, and never above a
+              dialog, menu or toast, which portal to the end of <body>. Those
+              stack by the order they open in, so need no z-index of their own. */}
+          <div className="isolate flex min-h-screen flex-col">
+            <Header />
+            <main className="flex flex-1 flex-col items-center px-4 py-16 sm:py-24">
+              <ErrorBoundary
+                resetKeys={[href]}
+                reload={() => void router.invalidate()}
+              >
+                <Suspense>{children}</Suspense>
+              </ErrorBoundary>
+            </main>
+            <Footer />
+          </div>
           <ToastProvider />
           <TanStackDevtools
             config={{ position: "bottom-right" }}

@@ -61,7 +61,7 @@ PostHog out.
   `errorId` and `requestId` that tie it to a failure. It sets the
   `x-request-id` header. In-process calls during server rendering are skipped,
   and Better Auth paths are recorded by route pattern only, since they carry
-  live tokens.
+  live tokens. To leave a route out, see [below](#leaving-out-a-route).
 - **Identity.** With auth on, `PostHogProvider` identifies a signed-in user
   once PostHog loads, and [`signOut`](auth.md#in-components) resets the
   identity. Server events use the visitor's distinct id from the PostHog
@@ -69,6 +69,25 @@ PostHog out.
 
 Page views are not captured automatically (`capture_pageview: false`), and
 personal data properties are masked, along with any `token` property.
+
+## Leaving out a route
+
+`createAnalyticsMiddleware({ skip })` is `analyticsMiddleware` with a function
+that decides which requests are not recorded:
+
+```ts
+import { createAnalyticsMiddleware } from "@fransek/start/analytics/middleware";
+
+app.use(
+  createAnalyticsMiddleware({ skip: (c) => c.req.path === "/api/votes" }),
+);
+```
+
+Use it for a route that sends an anonymous event of its own, since the
+`api_request` carries the visitor's distinct id a moment apart and could tie
+the two together. A route mounted before the middleware is not recorded either,
+but then also misses what is mounted after it, such as CORS, CSRF and the body
+limit. A failure on a skipped route still reports itself as an `AppError`.
 
 ## API
 
@@ -86,7 +105,8 @@ From `@fransek/start/analytics`:
 
 Server-only, imported by path:
 
-- `analyticsMiddleware` (`@fransek/start/analytics/middleware`).
+- `analyticsMiddleware` and `createAnalyticsMiddleware({ skip? })`
+  (`@fransek/start/analytics/middleware`).
 - `phServerClient` (`@fransek/start/analytics/client`): the `posthog-node`
   client, for server events of your own.
 - `distinctIdFromRequest(request)` (`@fransek/start/analytics/cookie`): what

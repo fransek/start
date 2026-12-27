@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createInProcessFetch } from "../api/in-process";
-import { analyticsMiddleware } from "./middleware";
+import { analyticsMiddleware, createAnalyticsMiddleware } from "./middleware";
 
 vi.mock("./client", () => ({
   phServerClient: { captureImmediate: vi.fn(() => Promise.resolve()) },
@@ -114,5 +114,31 @@ describe("analyticsMiddleware", () => {
       route: "/api/*",
       status: 404,
     });
+  });
+});
+
+describe("createAnalyticsMiddleware", () => {
+  const skipping = new Hono()
+    .basePath("/api")
+    .use(
+      createAnalyticsMiddleware({
+        skip: (c) => c.req.method === "POST" && c.req.path === "/api/votes",
+      }),
+    )
+    .get("/votes", (c) => c.json({}))
+    .post("/votes", (c) => c.json({}, 201));
+
+  it("records nothing of a skipped request, which is still handled", async () => {
+    const res = await skipping.request("/api/votes", { method: "POST" });
+
+    expect(res.status).toBe(201);
+    expect(res.headers.get("x-request-id")).toBe("request");
+    expect(mockedCapture).not.toHaveBeenCalled();
+  });
+
+  it("records the requests `skip` does not match", async () => {
+    await skipping.request("/api/votes");
+
+    expect(capturedProperties().endpoint).toBe("GET /api/votes");
   });
 });

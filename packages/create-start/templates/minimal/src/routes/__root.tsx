@@ -54,16 +54,22 @@ function RootDocument({ children }: { children: ReactNode }) {
         <ThemeHead />
         <HeadContent />
       </head>
-      <body className="flex min-h-screen flex-col bg-background font-sans text-foreground antialiased">
-        <Header />
-        <main className="flex flex-1 flex-col items-center px-4 py-16 sm:py-24">
-          <ErrorBoundary
-            resetKeys={[href]}
-            reload={() => void router.invalidate()}
-          >
-            <Suspense>{children}</Suspense>
-          </ErrorBoundary>
-        </main>
+      <body className="bg-background font-sans text-foreground antialiased">
+        {/* The page is one stacking context: its own z-indexes (the sticky
+            header, an input's icon) order it inside, and never above a
+            dialog, menu or toast, which portal to the end of <body>. Those
+            stack by the order they open in, so need no z-index of their own. */}
+        <div className="isolate flex min-h-screen flex-col">
+          <Header />
+          <main className="flex flex-1 flex-col items-center px-4 py-16 sm:py-24">
+            <ErrorBoundary
+              resetKeys={[href]}
+              reload={() => void router.invalidate()}
+            >
+              <Suspense>{children}</Suspense>
+            </ErrorBoundary>
+          </main>
+        </div>
         <ToastProvider />
         <Scripts />
       </body>

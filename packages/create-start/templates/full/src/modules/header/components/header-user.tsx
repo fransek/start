@@ -48,11 +48,7 @@ export function HeaderUser() {
           <Avatar size="sm" user={user} />
         </button>
       }
-      positionerProps={{
-        align: "end",
-        // Above the sticky header (z-50), which the popup overlaps.
-        className: "z-60",
-      }}
+      positionerProps={{ align: "end" }}
     >
       <Menu.Group label={user.email}>
         <Menu.LinkItem

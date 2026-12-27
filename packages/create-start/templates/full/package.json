@@ -40,7 +40,7 @@
     "dharma-core": "^0.17.0",
     "dharma-react": "^0.10.2",
     "drizzle-orm": "^0.45.4",
-    "evercatch": "^0.14.1",
+    "evercatch": "^0.15.0",
     "hono": "^5.0.4",
     "lucide-react": "^1.67.0",
     "pg": "^8.23.1",

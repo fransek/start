@@ -24,13 +24,46 @@ function respondingRoute(c: Context) {
   return handler?.path ?? routePath(c, -1);
 }
 
-export async function analyticsMiddleware(c: Context, next: Next) {
+export interface AnalyticsMiddlewareOptions {
+  /**
+   * Leaves a request out of the log when it returns true. Called before the
+   * request is handled, so only what was asked for is known, not the outcome.
+   */
+  skip?: (c: Context) => boolean;
+}
+
+/**
+ * Hono middleware that records an `api_request` event for every request, but
+ * those `skip` leaves out. Skipping a route here rather than mounting it before
+ * the middleware keeps the ones mounted after it (CORS, CSRF, the body limit)
+ * covering the route. An `AppError` still reports itself.
+ *
+ * @example
+ * app.use(
+ *   createAnalyticsMiddleware({ skip: (c) => c.req.path === "/api/votes" }),
+ * );
+ */
+export function createAnalyticsMiddleware({
+  skip,
+}: AnalyticsMiddlewareOptions = {}) {
+  return (c: Context, next: Next) => recordRequest(c, next, skip);
+}
+
+/** `createAnalyticsMiddleware` with nothing skipped. */
+export const analyticsMiddleware = createAnalyticsMiddleware();
+
+async function recordRequest(
+  c: Context,
+  next: Next,
+  skip: AnalyticsMiddlewareOptions["skip"],
+) {
   // Server rendering calls the API in-process for every loader on the page, and
   // recording those would spend the PostHog quota on plumbing. The page view is
   // the event there, and a failure still reports itself as an `AppError`.
   if (isInProcessRequest(c.req.raw)) return next();
   const requestId = getRequestId() ?? crypto.randomUUID();
   c.res.headers.set(REQUEST_ID_HEADER, requestId);
+  if (skip?.(c)) return next();
   const start = performance.now();
 
   await next();
