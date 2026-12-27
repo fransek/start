@@ -1,5 +1,51 @@
 # @fransek/start
 
+## 0.7.0
+
+### Minor Changes
+
+- [#74](https://github.com/fransek/start-lib/pull/74) [`e399d0f`](https://github.com/fransek/start-lib/commit/e399d0f6e29bc3b91762a11d93811190c5fc2666) Thanks [@fransek](https://github.com/fransek)! - New `@fransek/start/form` area: form components that bind a `@fransek/form` field to its `@fransek/ui` control, so a form uses one component per control instead of a `Field` with a render prop. There is one each for `Input`, `Textarea`, `NumberField`, `OTPField`, `Checkbox`, `CheckboxGroup`, `RadioGroup`, `Switch`, `Slider`, `Select`, `Combobox` and `Autocomplete`, named `FormInput` and so on, and `useFormControl` binds a control of your own the same way. `@fransek/form` is a new optional peer dependency, needed only by apps that import the area.
+
+  The templates' forms use `FormInput`. Their fields are now read-only while the form submits.
+
+- [#75](https://github.com/fransek/start-lib/pull/75) [`b011024`](https://github.com/fransek/start-lib/commit/b011024ac5898bca5cd4631eda88a9eba2fd9373) Thanks [@fransek](https://github.com/fransek)! - Support Hono 5, posthog-node 6 and @vercel/functions 4. Hono 4 and @vercel/functions 3 still work; scaffolded apps start on the new majors.
+
+  **Breaking:** an application that uses analytics needs posthog-node 6, since 5 and 6 take an exception's distinct id and properties in different ways. Error reports from the server now use the new form.
+
+  `analyticsMiddleware` finds a request's route in a way that works in both Hono majors: under Hono 5 it would have recorded every request as `/api/*`. A request that a middleware turns away, such as a 403 from an admin check, is now recorded under the route it asked for rather than the middleware's pattern.
+
+  ### Migrating
+  1. Upgrade `posthog-node` to `^6.13.1`.
+  2. If you call `phServerClient.captureException` or `captureExceptionImmediate` yourself, pass an options object:
+
+     ```diff
+     -phServerClient.captureException(error, distinctId, properties);
+     +phServerClient.captureException(error, { distinctId, properties });
+     ```
+
+- [#71](https://github.com/fransek/start-lib/pull/71) [`e698f44`](https://github.com/fransek/start-lib/commit/e698f440e47252e382cf08478ad63f818cd97c13) Thanks [@fransek](https://github.com/fransek)! - **Breaking:** `/api/session` sends the user as plain JSON, without the `dates` list, and the browser no longer turns any field back into a `Date`. `getSession`, `navigationSession`, `useSession`, the root route's `session` context and the guards are typed as the new `SerializedSessionUser` from `@fransek/start/auth/session`, which is `SessionUser` with its `Date` fields as ISO strings. That type now matches what Hono's RPC client sees on the wire. The server render gets the same strings as the browser, since it also reads the session through `/api/session`. `getUser()` and `SessionUser` on the server are unchanged. `getSession`'s published type also includes the registered plugins' fields now (`role`, `banExpires`), which it had lost. `serializeSession`, `reviveSession` and `SerializedSession` are removed.
+
+  ### Migrating
+  1. Where a component or route takes the user from `useSession` or a guard, type it as `SerializedSessionUser`:
+
+     ```diff
+     -import type { SessionUser } from "@fransek/start/auth/session";
+     +import type { SerializedSessionUser } from "@fransek/start/auth/session";
+
+      export interface AccountProps extends ModuleProps<"div"> {
+     -  user: SessionUser;
+     +  user: SerializedSessionUser;
+      }
+     ```
+
+  2. Parse a plugin's date field where it is used:
+
+     ```diff
+      const user = useSession();
+     -const bannedUntil = user?.banExpires;
+     +const bannedUntil = user?.banExpires && new Date(user.banExpires);
+     ```
+
 ## 0.6.0
 
 ### Minor Changes
