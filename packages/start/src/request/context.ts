@@ -29,6 +29,8 @@ export type RequestContext = {
   locale: () => Locale;
   /** Read through `getOrigin`; see `originFromRequest`. */
   origin: () => string;
+  /** Read through `getClientAddress`; see `clientAddressFromRequest`. */
+  clientAddress: () => string | undefined;
   /** Read through `getDistinctId`; see `distinctIdFromRequest`. */
   distinctId: () => string | undefined;
   /** Read through `getAuthSession`, `getUser` or `requireUser`; see `sessionFromRequest`. */

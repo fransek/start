@@ -11,7 +11,8 @@ Install `@upstash/redis` and set `UPSTASH_REDIS_REST_URL` and
 whose `KV_REST_API_URL` and `KV_REST_API_TOKEN` are read as the same pair.
 
 With it configured, [auth](auth.md) keeps its rate limits, verification tokens
-and a cache of sessions there, and `allowOncePer` throttles across instances.
+and a cache of sessions there, and `allowOncePer` and the
+[rate limiter](security.md#rate-limiting) count across instances.
 Without it, each of those counts in memory, which on Vercel means per warm
 instance.
 

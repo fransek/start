@@ -60,3 +60,18 @@ export const payloadTooLargeHandler = (c: Context) => {
   c.res.headers.set(ERROR_ID_HEADER, appError.id);
   return c.json(appError.response(), mapErrorTypeToStatus(appError.type));
 };
+
+/** For `rateLimit`, which sets `Retry-After` itself. */
+export const rateLimitedHandler = (c: Context) => {
+  const appError = new AppError(
+    "Rate limit reached",
+    AppError.Type.RATE_LIMITED,
+    {
+      description: "Rate limiting",
+      context: { method: c.req.method, path: c.req.path },
+    },
+  );
+
+  c.res.headers.set(ERROR_ID_HEADER, appError.id);
+  return c.json(appError.response(), mapErrorTypeToStatus(appError.type));
+};

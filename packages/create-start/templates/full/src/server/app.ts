@@ -5,6 +5,7 @@ import { healthController } from "@fransek/start/db";
 import { errorHandler, notFoundHandler } from "@fransek/start/error/handlers";
 import { limitBody } from "@fransek/start/security/body-limit";
 import { trustedOrigins } from "@fransek/start/security/origins";
+import { rateLimit } from "@fransek/start/security/rate-limit";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
@@ -32,6 +33,10 @@ const routes = app
   .use(limitBody())
   // Better Auth's own endpoints, which its browser client calls.
   .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
+  // After Better Auth, which limits its own endpoints more tightly, so those are
+  // not counted here. Generous, since an office can share one address: this is
+  // to stop a script, and a costly endpoint needs a tighter limit of its own.
+  .use(rateLimit({ name: "api", limit: 300, window: 60 }))
   // Who is signed in, which the root route puts in router context for `useSession`.
   .route("/session", sessionController)
   // Which optional sign-in paths the form may offer, such as a password reset.

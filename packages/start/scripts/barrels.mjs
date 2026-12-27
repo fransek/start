@@ -56,8 +56,10 @@ const SERVER_ONLY = new Set([
   "redis/redis.ts",
   "request/create.ts",
   "security/body-limit.ts",
+  "security/client-address.ts",
   "security/headers.ts",
   "security/origins.ts",
+  "security/rate-limit.ts",
 ]);
 
 // Marks a barrel for an area with no browser code, which the browser check skips.

@@ -18,7 +18,7 @@ stand-in that imports nothing, so it never reaches a bundle.
 | Feature   | Turned on by                           | Needs installed                                | Environment                           |
 | --------- | -------------------------------------- | ---------------------------------------------- | ------------------------------------- |
 | Database  | importing `@fransek/start/db`          | `drizzle-orm`, `pg`, `@vercel/functions`       | `DATABASE_URL`                        |
-| Auth      | `start({ auth: true })`                | the database's, and `better-auth`              | `BETTER_AUTH_SECRET` in production    |
+| Auth      | `start({ auth: true })`                | the database's, email's and Redis's, and `better-auth`              | `BETTER_AUTH_SECRET` in production    |
 | Analytics | a PostHog key set at build             | `posthog-js`, `posthog-node`, `@posthog/react` | `POSTHOG_KEY`, `VITE_POSTHOG_KEY`     |
 | Email     | importing `@fransek/start/email/send` | `resend`, `react-email`, `@react-email/render` | `RESEND_API_KEY`, `EMAIL_FROM`        |
 | Redis     | importing `@fransek/start/redis`       | `@upstash/redis`                               | `UPSTASH_REDIS_REST_URL` and `_TOKEN` |
@@ -75,7 +75,8 @@ migration under `drizzle/`.
 
 Better Auth, storing its users in the database above, which it needs first.
 
-1. Install `better-auth`.
+1. Install `better-auth`, and the packages of Email and Redis below, which
+   auth imports even while neither is configured.
 2. Add Better Auth's tables (`user`, `session`, `account`, `verification`)
    to `src/db/schema.ts`; `npx auth generate` writes them. Then
    `db:generate` and `db:migrate`.
@@ -177,7 +178,22 @@ path is an email.
 3. Use `redis` from `@fransek/start/redis` in server code. It is `undefined`
    when not configured, so check it rather than assume it.
 
-With auth on, Better Auth keeps its rate limits there once it is configured.
+With auth on, Better Auth keeps its rate limits there once it is configured,
+and so do the package's own limiters:
+
+- `rateLimit({ name, limit, window, key? })` from
+  `@fransek/start/security/rate-limit` is Hono middleware for the whole API or
+  one route. `window` is in seconds. It counts by client address, or by what
+  `key` returns, and answers `RATE_LIMITED` (429). Mount it after Better Auth's
+  handler, which has limits of its own.
+- `createRateLimiter({ name, limit, window })` from the same file is the
+  counter behind it, for a service: `take(key)` returns
+  `{ allowed, retryAfter }`, and `release(key)` gives the slot back when the
+  work failed. Count by `getClientAddress()` from
+  `@fransek/start/security/client-address`, or by the user's id.
+
+Both work without Redis, counting per server instance, but `@upstash/redis`
+must be installed.
 
 ## More languages
 
