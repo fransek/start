@@ -29,8 +29,6 @@ export function ThemeToggle() {
       {OPTIONS.map(({ mode: option, labelKey, Icon }) => (
         <Tooltip
           key={option}
-          // Above the mobile drawer (z-100), which renders the same toggle.
-          portalProps={{ className: "z-110" }}
           trigger={
             <ToggleGroup.Item
               value={option}

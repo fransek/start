@@ -105,8 +105,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(@upstash/redis@1.41.1)(kysely@0.29.9)(pg@8.23.1)
       evercatch:
-        specifier: ^0.14.1
-        version: 0.14.1
+        specifier: ^0.15.0
+        version: 0.15.0
       hono:
         specifier: ^5.0.4
         version: 5.0.5
@@ -217,8 +217,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(@upstash/redis@1.41.1)(kysely@0.29.9)(pg@8.23.1)
       evercatch:
-        specifier: ^0.14.1
-        version: 0.14.1
+        specifier: ^0.15.0
+        version: 0.15.0
       hono:
         specifier: ^5.0.4
         version: 5.0.5
@@ -377,8 +377,8 @@ importers:
         specifier: ^0.10.2
         version: 0.10.2(@types/react@19.3.3)(dharma-core@0.17.0)(react@19.3.1)
       evercatch:
-        specifier: ^0.14.1
-        version: 0.14.1
+        specifier: ^0.15.0
+        version: 0.15.0
       hono:
         specifier: ^5.0.4
         version: 5.0.5
@@ -531,8 +531,8 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@types/pg@8.23.1)(@upstash/redis@1.41.1)(kysely@0.29.9)(pg@8.23.1)
       evercatch:
-        specifier: ^0.14.1
-        version: 0.14.1
+        specifier: ^0.15.0
+        version: 0.15.0
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -3483,8 +3483,8 @@ packages:
   eventemitter3@5.0.1:
     resolution: {integrity: sha512-GWkBvjiSZK87ELrYOSESUYeVIc9mvLLf/nXalMOS5dYrgZq9o5OVkbZAVM06CVxYsCwH9BDZFPlQTlPA1j4ahA==}
 
-  evercatch@0.14.1:
-    resolution: {integrity: sha512-HYRwc5VvX53GAcwy3iF5yzoHMdqLIGE4S1v3VBpN77RGRknqgqFH/qh06bWkNbmERdNQT7VoUnb0pZZVfUm/AA==}
+  evercatch@0.15.0:
+    resolution: {integrity: sha512-14vL0QCZrA8tt2HrCZgCZBux9V3QNa5dP9CWFNUplByw2MKuVOYcSvl1xhrzc2GH4OSKCmRFVcxlywKZ+0Ua4A==}
 
   execa@5.1.1:
     resolution: {integrity: sha512-8uSpZZocAZRBAPIEINJj3Lo9HyGitllczc27Eh5YYojjMFMn8yHMDMaUHE2Jqfq05D/wucwI4JGURyXt1vchyg==}
@@ -8439,7 +8439,7 @@ snapshots:
 
   eventemitter3@5.0.1: {}
 
-  evercatch@0.14.1: {}
+  evercatch@0.15.0: {}
 
   execa@5.1.1:
     dependencies:

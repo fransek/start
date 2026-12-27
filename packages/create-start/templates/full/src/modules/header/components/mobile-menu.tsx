@@ -16,8 +16,7 @@ export function MobileMenu() {
       onOpenChange={setOpen}
       direction="left"
       width="18rem"
-      // Above the sticky header (z-50).
-      portalProps={{ className: "z-100 sm:hidden" }}
+      portalProps={{ className: "sm:hidden" }}
       trigger={
         // Icon-only, so it needs a name: on a phone it is the only way into
         // the navigation.
