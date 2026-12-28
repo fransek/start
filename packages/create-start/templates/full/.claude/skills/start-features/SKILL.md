@@ -36,9 +36,12 @@ go in `.env.local`, which is not committed. A blank variable counts as unset.
 
 1. Install `drizzle-orm`, `pg` and `@vercel/functions`, and as dev
    dependencies `drizzle-kit`, `dotenv` and `@types/pg`.
-2. Write the schema in `src/db/schema.ts` (the plugin's default path; pass
-   `start({ dbSchema })` for another).
-3. Add `drizzle.config.ts`:
+2. Write the schema in `src/db/schema.ts`. Once it gets long, split it into
+   files under `src/db/schema/`, with an `index.ts` that re-exports them, and
+   delete `schema.ts`: the plugin finds either by default. For another path,
+   pass `start({ dbSchema })` a file, or a directory with an `index.ts`.
+3. Add `drizzle.config.ts` (with a directory, its `schema` is
+   `./src/db/schema/index.ts`):
 
    ```ts
    import { config } from "dotenv";

@@ -44,9 +44,9 @@ types them.
    ```
 
    The files default to `start.config.ts`, `start.translations.ts` and
-   `src/db/schema.ts`, relative to the Vite root; pass `config`,
-   `translations` or `dbSchema` to point elsewhere. Only the config is
-   required.
+   `src/db/schema.ts` (or `src/db/schema/index.ts`), relative to the Vite
+   root; pass `config`, `translations` or `dbSchema` to point elsewhere. Only
+   the config is required.
 
 2. Write the config, and register its type along with the API's:
 
@@ -141,7 +141,8 @@ installed until then.
 | Forms     | importing `@fransek/start/form`                       | `@fransek/form`                                                     |                                       |
 | i18n      | more than one locale                                  |                                                                     |                                       |
 
-- **Database.** Write the schema in `src/db/schema.ts` and register it as
+- **Database.** Write the schema in `src/db/schema.ts`, or in a directory with
+  a `src/db/schema/index.ts`, and register it as
   `dbSchema: typeof import("./src/db/schema")`. `DATABASE_URL` is checked when
   `db` is first imported, or at boot with auth on.
 
