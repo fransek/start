@@ -3,7 +3,8 @@
 `@fransek/start/security`
 
 Security headers on every response, a nonce-based content security policy on
-every document, the origins the app trusts, and a limit on request bodies.
+every document, the origins the app trusts, and limits on request bodies and
+on how often a client can call the API.
 
 ## Setup
 
@@ -106,3 +107,94 @@ Use it rather than Hono's `bodyLimit`, which turns a request without a body,
 such as a `DELETE`, into a 500 on the Node server: `limitBody` skips requests
 that declare no body (no `content-length` or `transfer-encoding`), and
 HTTP/1.1 has no other way to send one.
+
+## Rate limiting
+
+`rateLimit({ name, limit, window, key? })`, from
+`@fransek/start/security/rate-limit` (server-only), is Hono middleware that
+answers a client over `limit` calls in `window` seconds with a `RATE_LIMITED`
+[error](error.md), status 429 and a `Retry-After` header. Mount it for the
+whole API or for one route:
+
+```ts
+import { rateLimit } from "@fransek/start/security/rate-limit";
+
+app
+  .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
+  .use(rateLimit({ name: "api", limit: 300, window: 60 }))
+  .route("/todos", todosController);
+```
+
+Mounted after Better Auth's handler, it leaves out the endpoints Better Auth
+[limits itself](auth.md). Calls the server makes to its own API while rendering
+a page are not counted.
+
+- **`name`** keeps limiters apart. Two with the same name share their counts.
+- **`key`** is what to count by, instead of the client's address. Where it
+  returns `undefined`, the address is used, so this counts by user and by
+  address for visitors who are signed out:
+
+  ```ts
+  rateLimit({
+    name: "export",
+    limit: 5,
+    window: 3600,
+    key: async () => {
+      const [, user] = await getUser();
+      return user?.id;
+    },
+  });
+  ```
+
+It needs `@upstash/redis` installed, and counts in [Redis](redis.md) when that
+is configured. **Without Redis it counts in memory, so on Vercel each warm
+instance has its own count and the limit is only approximate.** When Redis fails
+or takes more than a second, calls are allowed, and Redis is left alone for ten
+seconds before it is tried again.
+
+Windows are fixed, starting at a client's first call, so around the end of one a
+client can get up to twice the limit.
+
+### Counting in a service
+
+`createRateLimiter({ name, limit, window })`, from the same file, is the counter
+on its own, for a service or for work that can fail. Create it once, at module
+level:
+
+```ts
+import { getClientAddress } from "@fransek/start/security/client-address";
+import { createRateLimiter } from "@fransek/start/security/rate-limit";
+
+const contactLimit = createRateLimiter({
+  name: "contact",
+  limit: 3,
+  window: 60 * 60,
+});
+
+const key = getClientAddress() ?? "unknown";
+const { allowed, retryAfter } = await contactLimit.take(key);
+if (!allowed) {
+  return Result.err(
+    new AppError("Too many messages", AppError.Type.RATE_LIMITED),
+  );
+}
+
+const [error] = await sendEmail(message);
+if (error) await contactLimit.release(key);
+```
+
+`release` gives back a slot that `take` allowed. A refused call takes no slot, so
+don't release one.
+
+### The client's address
+
+`getClientAddress()`, from `@fransek/start/security/client-address`
+(server-only), is the visitor's address, or `undefined` where none can be
+trusted. It reads `x-forwarded-for` only when that holds a single address, which
+is Better Auth's rule too, and cuts an IPv6 address to its /64.
+
+Vercel overwrites the header, so a client cannot spoof it there. **On another
+host, make sure the proxy in front of the app overwrites it as well.** One that
+passes the client's own header on lets anyone around the limit. With one that
+appends to it, or with no proxy at all, there is no address to trust and every
+client shares one count: pass a `key` that reads what your host sets.

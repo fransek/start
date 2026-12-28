@@ -43,17 +43,18 @@ during server rendering; see [API](api.md#in-process-calls).
 `createRequestContext(request, { fetchApi })` (server-only, from
 `@fransek/start/request/create`) returns a `RequestContext`:
 
-| Field          | What it is                                                     | Read it through                             |
-| -------------- | -------------------------------------------------------------- | ------------------------------------------- |
-| `requestId`    | A fresh UUID for this request                                  | `getRequestId` ([API](api.md))              |
-| `vercelId`     | Vercel's `x-vercel-id`, which its runtime logs are searched by | the [log](log.md) entries                   |
-| `fetchApi`     | The API in this process                                        | the RPC [`api`](api.md)                  |
-| `memo`         | Promises shared within this request                            | `memoize` ([Caching](cache.md))             |
-| `nonce`        | This response's CSP nonce                                      | `getNonce` ([Security](security.md))        |
-| `locale()`     | The locale the request asks for                                | `getLocale` ([i18n](i18n.md))               |
-| `origin()`     | The origin the browser requested                               | `getOrigin` ([SEO](seo.md))                 |
-| `distinctId()` | The visitor's PostHog id, or `undefined`                       | `getDistinctId` ([Analytics](analytics.md)) |
-| `user()`       | The signed-in user, or `null`, as a `Result`                   | `getUser` / `requireUser` ([Auth](auth.md)) |
+| Field             | What it is                                                     | Read it through                                                  |
+| ----------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `requestId`       | A fresh UUID for this request                                  | `getRequestId` ([API](api.md))                                   |
+| `vercelId`        | Vercel's `x-vercel-id`, which its runtime logs are searched by | the [log](log.md) entries                                        |
+| `fetchApi`        | The API in this process                                        | the RPC [`api`](api.md)                                          |
+| `memo`            | Promises shared within this request                            | `memoize` ([Caching](cache.md))                                  |
+| `nonce`           | This response's CSP nonce                                      | `getNonce` ([Security](security.md))                             |
+| `locale()`        | The locale the request asks for                                | `getLocale` ([i18n](i18n.md))                                    |
+| `origin()`        | The origin the browser requested                               | `getOrigin` ([SEO](seo.md))                                      |
+| `clientAddress()` | The visitor's address, or `undefined` when none can be trusted | `getClientAddress` ([Security](security.md#the-clients-address)) |
+| `distinctId()`    | The visitor's PostHog id, or `undefined`                       | `getDistinctId` ([Analytics](analytics.md))                      |
+| `user()`          | The signed-in user, or `null`, as a `Result`                   | `getUser` / `requireUser` ([Auth](auth.md))                      |
 
 The derived values are functions rather than getters, because TanStack copies
 the context with `Object.keys` and would run every getter up front. Each one is

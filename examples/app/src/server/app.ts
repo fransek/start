@@ -4,6 +4,7 @@ import { sessionController } from "@fransek/start/auth/session-controller";
 import { errorHandler, notFoundHandler } from "@fransek/start/error/handlers";
 import { limitBody } from "@fransek/start/security/body-limit";
 import { trustedOrigins } from "@fransek/start/security/origins";
+import { rateLimit } from "@fransek/start/security/rate-limit";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
@@ -19,6 +20,7 @@ const routes = app
   .use(csrf())
   .use(limitBody())
   .on(["GET", "POST"], "/auth/*", (c) => auth.handler(c.req.raw))
+  .use(rateLimit({ name: "api", limit: 300, window: 60 }))
   .route("/session", sessionController)
   .route("/greeting", greetingController);
 

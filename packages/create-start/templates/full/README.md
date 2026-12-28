@@ -206,8 +206,9 @@ closes with Neon's
   `AppError` then reports itself, and each API request is recorded.
 - **Email.** Auth's emails go through Resend once `RESEND_API_KEY` and
   `EMAIL_FROM` are set. Send your own with `@fransek/start/email`.
-- **Redis.** Once Upstash is set up, auth keeps its rate limits there. Use it
-  yourself through `@fransek/start/redis`.
+- **Redis.** Once Upstash is set up, auth and the API keep their rate limits
+  there. Without it each server instance counts on its own, so the limits are
+  approximate. Use it yourself through `@fransek/start/redis`.
 - **More languages.** Add a locale to `locales` in `start.config.ts` and its
   strings to `start.translations.ts`, starting from a copy of
   `englishTranslations`. Pages are already served under a prefix per locale.

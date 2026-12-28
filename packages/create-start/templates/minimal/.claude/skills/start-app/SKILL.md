@@ -70,6 +70,8 @@ ones an app reaches for most:
 | `@fransek/start/email/send`                | `sendEmail`                                     |
 | `@fransek/start/env/server`                 | `serverEnv`                                     |
 | `@fransek/start/analytics/middleware`       | `analyticsMiddleware`                           |
+| `@fransek/start/security/rate-limit`        | `rateLimit`, `createRateLimiter`                |
+| `@fransek/start/security/client-address`    | `getClientAddress`                              |
 | `@fransek/start/db`, `@fransek/start/redis` | the whole area is server-only                   |
 
 A route file is bundled for the browser too, so it never imports any of

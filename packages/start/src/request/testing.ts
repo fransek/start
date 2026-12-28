@@ -17,6 +17,7 @@ export function fakeRequestContext(
     nonce: "",
     locale: () => DEFAULT_LOCALE,
     origin: () => "http://localhost",
+    clientAddress: () => undefined,
     distinctId: () => undefined,
     session: () => Promise.resolve(Result.ok(null)),
     ...overrides,

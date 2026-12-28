@@ -11,7 +11,10 @@ who is signed in.
 Auth is off by default, and every request is a signed-out visitor's: `getUser`
 answers `null`. To turn it on:
 
-1. Install `better-auth`, `drizzle-orm`, `pg` and `@vercel/functions`.
+1. Install `better-auth`, `drizzle-orm`, `pg`, `@vercel/functions`,
+   `@upstash/redis`, `resend`, `react-email` and `@react-email/render`. Redis
+   and email stay off until their environment variables are set, but auth
+   imports their packages.
 2. Pass `auth: true` to the plugin: `start({ auth: true })`.
 3. Add the Better Auth tables (`user`, `session`, `account`, `verification`)
    to `src/db/schema.ts`; see

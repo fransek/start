@@ -4,6 +4,7 @@ import {
   sessionFromRequest,
 } from "../app/server-features";
 import { localeFromRequest } from "../i18n/resolve";
+import { clientAddressFromRequest } from "../security/client-address";
 import { createNonce } from "../security/nonce";
 import { originFromRequest } from "../seo/origin";
 import type { RequestContext } from "./context";
@@ -37,6 +38,7 @@ export function createRequestContext(
     nonce: createNonce(),
     locale: once(() => localeFromRequest(request)),
     origin: once(() => originFromRequest(request)),
+    clientAddress: once(() => clientAddressFromRequest(request)),
     // An unreadable cookie is reported once, not on every capture that asks.
     distinctId: once(() => distinctIdFromRequest(request)),
     session: once(() => sessionFromRequest(request)),
