@@ -6,3 +6,7 @@ packages:
 allowBuilds:
   esbuild: true
   core-js: false
+
+# pnpm holds back packages published less than a day ago; these are our own.
+minimumReleaseAgeExclude:
+  - "@fransek/*"
