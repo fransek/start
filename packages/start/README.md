@@ -22,8 +22,8 @@ Both tree-shake the same in a production build. A barrel leaves out the
 area's server-only files, though, because the dev server does not tree-shake:
 a browser importing a barrel would load them, and they fail there on import.
 Import those by path, as `api/response` above; each barrel names the ones it
-leaves out. `db` and `redis` are server-only throughout, so their barrels are
-whole. The package is ESM only, and needs Vite.
+leaves out. `db`, `redis` and `server` are server-only throughout, so their
+barrels are whole. The package is ESM only, and needs Vite.
 
 ## Setup
 
@@ -78,6 +78,17 @@ types them.
    @import "tailwindcss";
    @import "@fransek/ui";
    @import "@fransek/start";
+   ```
+
+4. Export the server entry, which gives each request its context and each
+   response its [security headers](docs/security.md):
+
+   ```ts
+   // src/server.ts
+   import { createStartEntry } from "@fransek/start/server";
+   import { app } from "./server/app";
+
+   export default createStartEntry({ app });
    ```
 
 ## Swapping components
@@ -151,6 +162,10 @@ installed until then.
   `src/start.auth.ts` and `src/start.auth-client.ts` add Better Auth plugins;
   see [Auth](docs/auth.md#plugins-and-options). Auth sends email through `email`, and keeps its
   rate limits in Redis when it is configured.
+- **Environment variables.** The application's own are declared in
+  `src/start.env.ts` and, for `VITE_` ones, `src/start.env-client.ts`. They
+  are validated with the package's and read from the same `serverEnv` and
+  `clientEnv`; see [Environment](docs/env.md#your-own-variables).
 - **Analytics.** On when `POSTHOG_KEY` or `VITE_POSTHOG_KEY` is set where the
   app is built (the shell or a `.env` file), since leaving PostHog out of the
   bundle can only happen then; `start({ analytics })` overrides it either way.

@@ -109,6 +109,10 @@
       "types": "./dist/seo/index.d.ts",
       "default": "./dist/seo/index.js"
     },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
     "./theme": {
       "types": "./dist/theme/index.d.ts",
       "default": "./dist/theme/index.js"
@@ -147,7 +151,7 @@
   },
   "peerDependencies": {
     "@base-ui/react": "^1.9.0",
-    "@fransek/form": "^0.13.0",
+    "@fransek/form": "^0.13.1",
     "@fransek/ui": "^0.24.0",
     "@hono/zod-validator": "^0.9.1",
     "@posthog/react": "^1.11.3",
@@ -214,7 +218,7 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.9.0",
-    "@fransek/form": "^0.13.0",
+    "@fransek/form": "^0.13.1",
     "@fransek/ui": "^0.24.0",
     "@hono/zod-validator": "^0.9.1",
     "@posthog/react": "^1.11.3",

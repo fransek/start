@@ -10,8 +10,7 @@ export type FormNumberFieldProps = Omit<NumberFieldProps, BoundProps> &
 /** `NumberField` bound to a form field, which is `null` while empty. */
 export function FormNumberField(props: FormNumberFieldProps) {
   const { value, handleChange, focusRef, readOnly, controlProps } =
-    // Leaving the field rounds its value to what `format` allows.
-    useFormControl(props, { deferBlur: true });
+    useFormControl(props);
 
   return (
     <NumberField

@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
-import { runQuery } from "./db";
+import { runQuery, runQueryRow } from "./db";
 
 describe("runQuery", () => {
   it("keeps a failed query's parameters out of the error", async () => {
@@ -12,7 +12,7 @@ describe("runQuery", () => {
     );
 
     const [error] = await runQuery("Creating post", Promise.reject(failure), {
-      authorId: "user-1",
+      context: { authorId: "user-1" },
     });
 
     expect(error?.type).toBe("DATABASE");
@@ -64,5 +64,55 @@ describe("runQuery", () => {
     );
 
     expect(error?.type).toBe("DATABASE");
+  });
+});
+
+describe("runQueryRow", () => {
+  it("returns the row on its own", async () => {
+    const [error, row] = await runQueryRow(
+      "Creating post",
+      Promise.resolve([{ id: 1 }]),
+    );
+
+    expect(error).toBeNull();
+    expect(row?.id).toBe(1);
+  });
+
+  it("reports no row as a DATABASE error", async () => {
+    const [error] = await runQueryRow("Creating post", Promise.resolve([]), {
+      context: { authorId: "user-1" },
+    });
+
+    expect(error?.type).toBe("DATABASE");
+    expect(error?.description).toBe("Creating post");
+    expect(error?.context).toEqual({ authorId: "user-1" });
+  });
+
+  it("reports no row as NOT_FOUND when given a message for it", async () => {
+    const [error] = await runQueryRow("Updating post", Promise.resolve([]), {
+      context: { id: 1 },
+      notFound: "Post not found",
+    });
+
+    expect(error?.type).toBe("NOT_FOUND");
+    expect(error?.message).toBe("Post not found");
+    expect(error?.description).toBe("Updating post");
+    expect(error?.context).toEqual({ id: 1 });
+  });
+
+  it("keeps a failed query's own error", async () => {
+    const failure = Object.assign(new Error("duplicate key"), {
+      code: "23505",
+    });
+
+    const [error] = await runQueryRow(
+      "Updating post",
+      Promise.reject<{ id: number }[]>(failure),
+      { context: { id: 1 }, notFound: "Post not found" },
+    );
+
+    expect(error?.type).toBe("CONFLICT");
+    expect(error?.cause).toBe(failure);
+    expect(error?.context).toEqual({ id: 1 });
   });
 });

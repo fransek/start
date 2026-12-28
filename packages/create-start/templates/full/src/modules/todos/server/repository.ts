@@ -1,4 +1,4 @@
-import { db, runQuery } from "@fransek/start/db";
+import { db, runQuery, runQueryRow } from "@fransek/start/db";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { todos } from "../../../db/schema";
 
@@ -26,40 +26,45 @@ async function getTodos(userId: string) {
       orderBy: [asc(todos.completed), desc(todos.createdAt), desc(todos.id)],
       limit: MAX_TODOS,
     }),
-    { userId },
+    { context: { userId } },
   );
 }
 
 async function createTodo(userId: string, title: string) {
-  return await runQuery(
+  return await runQueryRow(
     "Creating todo",
     db.insert(todos).values({ userId, title }).returning(columns),
-    { userId },
+    { context: { userId } },
   );
 }
 
-/** Owner-scoped in the query, so no path to it can change someone else's. */
+/**
+ * Owner-scoped in the query, so no path to it can change someone else's.
+ * Someone else's todo and one that does not exist are the same `NOT_FOUND`
+ * here and in `deleteTodo`: a distinct refusal would confirm to anyone that an
+ * id is taken.
+ */
 async function updateTodo(id: number, userId: string, completed: boolean) {
-  return await runQuery(
+  return await runQueryRow(
     "Updating todo",
     db
       .update(todos)
       .set({ completed })
       .where(and(eq(todos.id, id), eq(todos.userId, userId)))
       .returning(columns),
-    { id, userId },
+    { context: { id, userId }, notFound: "Todo not found" },
   );
 }
 
 /** Owner-scoped in the query, so no path to it can delete someone else's. */
 async function deleteTodo(id: number, userId: string) {
-  return await runQuery(
+  return await runQueryRow(
     "Deleting todo",
     db
       .delete(todos)
       .where(and(eq(todos.id, id), eq(todos.userId, userId)))
       .returning({ id: todos.id }),
-    { id, userId },
+    { context: { id, userId }, notFound: "Todo not found" },
   );
 }
 

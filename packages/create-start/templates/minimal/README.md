@@ -86,9 +86,10 @@ and writes its output format, so there is no adapter to configure. Import the
 repository in Vercel and leave the Build Command setting at its default:
 `vercel.json` sets it to `pnpm env:check && pnpm build`.
 
-`env:check` validates the server's variables the way the server does when it
-starts, under production rules, so a missing or malformed one fails the
-deploy instead of every request once it is live. Nothing is required until a
+`env:check` validates the package's variables and the app's own
+(`src/start.env.ts` and `src/start.env-client.ts`, if it has them) the way
+the server does when it starts, under production rules, so a missing or
+malformed one fails the deploy instead of every request once it is live. Nothing is required until a
 feature is added: auth, for one, then needs `DATABASE_URL` and
 `BETTER_AUTH_SECRET`. Once the app has a database, run `db:migrate` in the
 build command before `build`, and see the
@@ -106,8 +107,8 @@ Each feature's dependencies are only needed once it is added.
 2. Write the schema in `src/db/schema.ts`, add a `drizzle.config.ts` that
    points at it, and register its type in `start.config.ts`:
    `dbSchema: typeof import("./src/db/schema");`.
-3. Set `DATABASE_URL` in `.env.local`, and query through `db` and `runQuery`
-   from `@fransek/start/db`.
+3. Set `DATABASE_URL` in `.env.local`, and query through `db`, `runQuery`
+   and `runQueryRow` from `@fransek/start/db`.
 
 ### Auth
 

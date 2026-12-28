@@ -1,9 +1,8 @@
-import type { ThemeMode } from "@fransek/start/config";
+import type { ThemeMode } from "@fransek/start/theme";
+import { useThemeMode } from "@fransek/start/theme";
 import { ToggleGroup } from "@fransek/ui/toggle-group";
 import { Tooltip } from "@fransek/ui/tooltip";
-import { useStore } from "dharma-react/useStore";
 import { Monitor, Moon, Sun } from "lucide-react";
-import { headerStore, setThemeMode } from "../lib/store";
 import { useHeaderTranslations } from "../lib/translations";
 
 const OPTIONS = [
@@ -14,7 +13,7 @@ const OPTIONS = [
 
 export function ThemeToggle() {
   const t = useHeaderTranslations();
-  const mode = useStore(headerStore, (state) => state.themeMode);
+  const [mode, setMode] = useThemeMode();
 
   return (
     <ToggleGroup<ThemeMode>
@@ -23,7 +22,7 @@ export function ThemeToggle() {
       // Pressing the active item would empty the group; a theme is always set.
       onValueChange={(value) => {
         const next = value.at(0);
-        if (next) setThemeMode(next);
+        if (next) setMode(next);
       }}
     >
       {OPTIONS.map(({ mode: option, labelKey, Icon }) => (

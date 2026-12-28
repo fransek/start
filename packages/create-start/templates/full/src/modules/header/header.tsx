@@ -8,11 +8,9 @@ import { Logo } from "./components/logo";
 import { MobileMenu } from "./components/mobile-menu";
 import { ThemeToggle } from "./components/theme-toggle";
 import { useHeaderTranslations } from "./lib/translations";
-import { useThemeMode } from "./lib/use-theme-mode";
 
 function Header(props: ModuleProps<"header">) {
   const t = useHeaderTranslations();
-  useThemeMode();
 
   return (
     <header

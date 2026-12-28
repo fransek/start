@@ -1,4 +1,5 @@
 import z from "zod";
+import { describeIssues, invalidEnv } from "./problems";
 
 /**
  * An optional variable. A blank one counts as unset, because copying
@@ -22,16 +23,5 @@ export function parseEnv<T extends z.ZodType>(
   const result = schema.safeParse(source);
   if (result.success) return result.data;
 
-  const problems = result.error.issues.map((issue) => {
-    const name = issue.path.join(".");
-    const message = source[name] === undefined ? "missing" : issue.message;
-    return `  ${name}: ${message}`;
-  });
-  throw new Error(
-    [
-      "Invalid environment variables:",
-      ...problems,
-      "See .env.example for what each one is for.",
-    ].join("\n"),
-  );
+  throw invalidEnv(describeIssues(result.error, source));
 }

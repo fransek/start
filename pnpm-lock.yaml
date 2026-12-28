@@ -69,8 +69,8 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fransek/form':
-        specifier: ^0.13.0
-        version: 0.13.0(react@19.3.1)(zod@4.6.7)
+        specifier: ^0.13.1
+        version: 0.13.1(react@19.3.1)(zod@4.6.7)
       '@fransek/start':
         specifier: workspace:*
         version: link:../../packages/start
@@ -169,8 +169,8 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fransek/form':
-        specifier: ^0.13.0
-        version: 0.13.0(react@19.3.1)(zod@4.6.7)
+        specifier: ^0.13.1
+        version: 0.13.1(react@19.3.1)(zod@4.6.7)
       '@fransek/start':
         specifier: workspace:*
         version: link:../../../start
@@ -353,8 +353,8 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fransek/form':
-        specifier: ^0.13.0
-        version: 0.13.0(react@19.3.1)(zod@4.6.7)
+        specifier: ^0.13.1
+        version: 0.13.1(react@19.3.1)(zod@4.6.7)
       '@fransek/start':
         specifier: workspace:*
         version: link:../../../start
@@ -483,8 +483,8 @@ importers:
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@fransek/form':
-        specifier: ^0.13.0
-        version: 0.13.0(react@19.3.1)(zod@4.6.7)
+        specifier: ^0.13.1
+        version: 0.13.1(react@19.3.1)(zod@4.6.7)
       '@fransek/ui':
         specifier: ^0.24.0
         version: 0.24.0(@base-ui/react@1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(clsx@2.1.1)(lucide-react@1.89.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwind-merge@3.7.3)(tailwindcss@4.3.5)
@@ -1458,8 +1458,8 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fransek/form@0.13.0':
-    resolution: {integrity: sha512-wmy1/Bn7+5DsoZhpUcu4YgRr/MUdy9RPu6sB82siZ5lOwo/pEKzPXhslGAR5WBHSu8bmCY9oZgbI/dbvqBdb7g==}
+  '@fransek/form@0.13.1':
+    resolution: {integrity: sha512-MZqEOhuTmLkeXXPZd2wby+n1MbYciNPdggkRAxV/AKfZ51AxpyCMsPTrq4K00xz/LF6zTO1STKDyTiRmHqmltg==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       zod: ^3.0.0 || ^4.0.0
@@ -5956,7 +5956,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fransek/form@0.13.0(react@19.3.1)(zod@4.6.7)':
+  '@fransek/form@0.13.1(react@19.3.1)(zod@4.6.7)':
     dependencies:
       react: 19.3.1
     optionalDependencies:

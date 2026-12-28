@@ -12,11 +12,12 @@ tree-shake the same in a production build.
 
 ## Wiring
 
-| Page                     | Area                    | What it is for                                                                        |
-| ------------------------ | ----------------------- | ------------------------------------------------------------------------------------- |
-| [App and config](app.md) | `app`, `config`, `vite` | The Vite plugin, `start.config.ts`, `Register`, translations and swappable components |
-| [Request](request.md)    | `request`               | The server entry, and the per-request context every server read goes through          |
-| [Environment](env.md)    | `env`                   | Validated server and client environment variables                                     |
+| Page                      | Area                    | What it is for                                                                        |
+| ------------------------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| [App and config](app.md)  | `app`, `config`, `vite` | The Vite plugin, `start.config.ts`, `Register`, translations and swappable components |
+| [Request](request.md)     | `request`               | The per-request context every server read goes through                                |
+| [Server entry](server.md) | `server`                | `createStartEntry`, the whole of `src/server.ts`                                      |
+| [Environment](env.md)     | `env`                   | Validated server and client environment variables                                     |
 
 ## Errors and data
 
@@ -25,7 +26,7 @@ tree-shake the same in a production build.
 | [Errors](error.md)   | `error`  | `AppError`, its types and severities, and the Hono error handlers               |
 | [API](api.md)        | `api`    | Hono responses, payload validation, the typed RPC client and loader data        |
 | [Modules](module.md) | `module` | `createModule`, error boundaries, suspense and the components the package draws |
-| [Database](db.md)    | `db`     | The Drizzle client and `runQuery`                                               |
+| [Database](db.md)    | `db`     | The Drizzle client, `runQuery` and `runQueryRow`                                |
 | [Redis](redis.md)    | `redis`  | The optional Upstash client                                                     |
 | [Caching](cache.md)  | `cache`  | Browser promise caches with tags, and per-request memoization on the server     |
 | [Events](event.md)   | `event`  | A typed event bus for modules that must not import each other                   |
