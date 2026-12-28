@@ -1,7 +1,7 @@
 # Start app
 
 A [TanStack Start](https://tanstack.com/start) app built on
-[`@fransek/start`](https://github.com/fransek/start-lib/tree/main/packages/start),
+[`@fransek/start`](https://github.com/fransek/start/tree/main/packages/start),
 with every feature it offers turned on: a Postgres database, auth, analytics,
 email, Redis and a URL per locale.
 

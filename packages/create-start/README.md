@@ -1,7 +1,7 @@
 # @fransek/create-start
 
 Scaffolds a [TanStack Start](https://tanstack.com/start) app on
-[`@fransek/start`](https://github.com/fransek/start-lib/tree/main/packages/start).
+[`@fransek/start`](https://github.com/fransek/start/tree/main/packages/start).
 
 ```bash
 pnpm create @fransek/start my-app

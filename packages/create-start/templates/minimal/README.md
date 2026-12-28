@@ -1,7 +1,7 @@
 # Start app
 
 A [TanStack Start](https://tanstack.com/start) app built on
-[`@fransek/start`](https://github.com/fransek/start-lib/tree/main/packages/start).
+[`@fransek/start`](https://github.com/fransek/start/tree/main/packages/start).
 
 ## Getting started
 
@@ -92,7 +92,7 @@ deploy instead of every request once it is live. Nothing is required until a
 feature is added: auth, for one, then needs `DATABASE_URL` and
 `BETTER_AUTH_SECRET`. Once the app has a database, run `db:migrate` in the
 build command before `build`, and see the
-[full template](https://github.com/fransek/start-lib/tree/main/packages/create-start/templates/full#deploying-to-vercel)
+[full template](https://github.com/fransek/start/tree/main/packages/create-start/templates/full#deploying-to-vercel)
 for setting one up with Neon.
 
 ## Adding features
