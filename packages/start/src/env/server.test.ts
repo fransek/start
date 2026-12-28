@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import z from "zod";
 import { parseServerEnv } from "./server";
 
 const DATABASE_URL = "postgres://user:password@localhost:5432/postgres";
@@ -124,5 +125,60 @@ describe("parseServerEnv", () => {
         KV_REST_API_TOKEN: "kv_token",
       }),
     ).toThrow(/KV_REST_API_URL/);
+  });
+});
+
+describe("parseServerEnv with the application's own variables", () => {
+  const features = { auth: false };
+  const schema = z.object({
+    STRIPE_SECRET_KEY: z.string(),
+    SLACK_WEBHOOK_URL: z.url().optional(),
+  });
+
+  it("returns them beside the package's", () => {
+    expect(
+      parseServerEnv(
+        { DATABASE_URL, STRIPE_SECRET_KEY: "sk_test" },
+        features,
+        schema,
+      ),
+    ).toEqual({ DATABASE_URL, STRIPE_SECRET_KEY: "sk_test" });
+  });
+
+  it("lists the problems of both in one error", () => {
+    expect(() =>
+      parseServerEnv({ DATABASE_URL: "not a url" }, features, schema),
+    ).toThrow(/STRIPE_SECRET_KEY: missing\n {2}DATABASE_URL: /);
+  });
+
+  it("counts a blank variable as unset", () => {
+    expect(() =>
+      parseServerEnv(
+        { STRIPE_SECRET_KEY: "", SLACK_WEBHOOK_URL: "" },
+        features,
+        schema,
+      ),
+    ).toThrow(
+      "Invalid environment variables:\n  STRIPE_SECRET_KEY: missing\nSee",
+    );
+  });
+
+  it("lets the application require one of the package's", () => {
+    const required = z.object({ DATABASE_URL: z.string() });
+
+    expect(() => parseServerEnv({}, features, required)).toThrow(
+      /DATABASE_URL: missing/,
+    );
+    expect(parseServerEnv({ DATABASE_URL }, features, required)).toEqual({
+      DATABASE_URL,
+    });
+  });
+
+  it("keeps the package's value for a variable both declare", () => {
+    const reshaped = z.object({ DATABASE_URL: z.string().transform(() => 1) });
+
+    expect(
+      parseServerEnv({ DATABASE_URL }, features, reshaped).DATABASE_URL,
+    ).toBe(DATABASE_URL);
   });
 });

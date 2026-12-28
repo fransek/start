@@ -17,6 +17,8 @@ export default defineConfig({
       "virtual:@fransek/start/components": fixture("start.components.ts"),
       "virtual:@fransek/start/auth": fixture("start.auth.ts"),
       "virtual:@fransek/start/auth-client": fixture("start.auth-client.ts"),
+      "virtual:@fransek/start/env": fixture("start.env.ts"),
+      "virtual:@fransek/start/env-client": fixture("start.env-client.ts"),
     },
   },
   test: {

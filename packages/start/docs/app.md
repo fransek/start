@@ -3,8 +3,8 @@
 `@fransek/start/app`, `@fransek/start/config` and `@fransek/start/vite`
 
 The package reads a few of the application's own files: its config, the
-strings the package shows a user, its Drizzle schema and its replacement
-components. The Vite plugin connects them through virtual modules and turns
+strings the package shows a user, its Drizzle schema, its environment
+variables and its replacement components. The Vite plugin connects them through virtual modules and turns
 the optional features on or off; the `Register` interface gives them their
 types.
 
@@ -30,6 +30,8 @@ Add it before `tanstackStart()`. Paths are relative to the Vite root.
 | `translations`      | `start.translations.ts`, or English when it is missing      | The package's own strings, per locale. See [Translations](#translations).                     |
 | `dbSchema`          | `src/db/schema.ts`, or empty when it is missing             | The Drizzle schema module that types and binds [`db`](db.md).                                 |
 | `components`        | `src/start.components.tsx`, or none when it is missing      | Replacements for the package's components. See [Swapping components](#swapping-components).   |
+| `envServer`         | `src/start.env.ts`, or none when it is missing              | The app's own server variables. See [Environment](env.md#your-own-variables).                 |
+| `envClient`         | `src/start.env-client.ts`, or none when it is missing       | The app's own `VITE_` variables. See [Environment](env.md#your-own-variables).                |
 | `auth`              | `false`                                                     | Turns on [auth](auth.md). Needs a schema file with the Better Auth tables.                    |
 | `analytics`         | on when `POSTHOG_KEY` or `VITE_POSTHOG_KEY` is set at build | Turns on [analytics](analytics.md).                                                           |
 | `claimableDatabase` | on when auth is on or the schema file exists                | Creates a claimable Neon database in dev when `DATABASE_URL` is unset. See [Database](db.md). |
@@ -109,11 +111,13 @@ declare module "@fransek/start/app/register" {
 }
 ```
 
-| Key        | Types                                          | Until registered     |
-| ---------- | ---------------------------------------------- | -------------------- |
-| `config`   | `Locale`, and everything that reads the config | `Locale` is `string` |
-| `appType`  | The RPC [`api`](api.md#the-rpc-client)      | A bare `Hono`        |
-| `dbSchema` | [`db`](db.md) and its relational queries       | An empty schema      |
+| Key         | Types                                                               | Until registered     |
+| ----------- | ------------------------------------------------------------------- | -------------------- |
+| `config`    | `Locale`, and everything that reads the config                      | `Locale` is `string` |
+| `appType`   | The RPC [`api`](api.md#the-rpc-client)                              | A bare `Hono`        |
+| `dbSchema`  | [`db`](db.md) and its relational queries                            | An empty schema      |
+| `serverEnv` | The app's own variables in [`serverEnv`](env.md#your-own-variables) | Only the package's   |
+| `clientEnv` | The app's own variables in [`clientEnv`](env.md#your-own-variables) | Only the package's   |
 
 `@fransek/start/app/register` also exports the resolved types: `AppType`,
 `DbSchema` and `RegisteredConfig`.

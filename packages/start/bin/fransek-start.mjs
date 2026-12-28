@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // The package's command line. Plain JavaScript outside `src`, so it is neither
 // a module entry nor in a barrel, and runs without a build step of its own.
-import { register } from "node:module";
 import process from "node:process";
 
 const PACKAGE = "@fransek/start";
@@ -17,7 +16,7 @@ if (!Object.hasOwn(commands, command)) {
       `Usage: fransek-start <command>`,
       "",
       "Commands:",
-      "  check-env  Validate the server environment under production rules",
+      "  check-env  Validate the environment under production rules",
     ].join("\n"),
   );
   process.exit(command ? 1 : 0);
@@ -25,10 +24,11 @@ if (!Object.hasOwn(commands, command)) {
 await commands[command]();
 
 /**
- * Validates the server environment with the parser the built server starts
- * with, so a missing or malformed variable fails a deploy instead of every
- * request once it is live. Which variables are required depends on the
- * features the app's Vite config turns on, so the config is resolved first.
+ * Validates the environment against the schemas the built app starts with, the
+ * package's and the app's own, so a missing or malformed variable fails a
+ * deploy instead of every request once it is live. Which variables are
+ * required depends on the app's Vite config: the features it turns on, and
+ * where the app declares its own. So the config is resolved first.
  */
 async function checkEnv() {
   // A Vercel preview runs as production, and that is where the stricter rules
@@ -36,7 +36,7 @@ async function checkEnv() {
   // resolves the config, so `.env.production` files are what it reads.
   process.env.NODE_ENV = "production";
 
-  const { resolveConfig } = await import("vite");
+  const { resolveConfig, runnerImport } = await import("vite");
   const config = await resolveConfig(
     { mode: "production", logLevel: "silent" },
     "build",
@@ -49,16 +49,34 @@ async function checkEnv() {
     );
     process.exit(1);
   }
-  const features = plugin.api.features();
-
-  // `env/server` reads the features from a virtual module that only the Vite
-  // plugin resolves; outside Vite it is answered here instead.
-  register(new URL("./virtual-modules.mjs", import.meta.url), {
-    data: { features },
-  });
+  const files = plugin.api.envFiles();
 
   try {
-    await import("../dist/env/server.js");
+    // The app's files are TypeScript, so Vite loads them.
+    const load = async (file, name) => {
+      if (!file) return undefined;
+      const { module } = await runnerImport(file, {
+        root: config.root,
+        mode: "production",
+        logLevel: "silent",
+        resolve: { alias: config.resolve.alias },
+      });
+      if (!module[name]) throw new Error(`${file} does not export ${name}.`);
+      return module[name];
+    };
+    const { checkEnv } = await import("../dist/env/check.js");
+    checkEnv({
+      features: plugin.api.features(),
+      server: {
+        source: process.env,
+        schema: await load(files.server, "serverEnvSchema"),
+      },
+      client: {
+        // What Vite inlines into the build, `.env` files included.
+        source: config.env,
+        schema: await load(files.client, "clientEnvSchema"),
+      },
+    });
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     // On a preview this is seldom a setting anyone forgot, so the message
