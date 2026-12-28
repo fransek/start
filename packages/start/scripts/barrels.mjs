@@ -42,6 +42,7 @@ const isModule = (file) =>
 // example-app check:barrels` loads every barrel in a real browser and fails on
 // a file missing here.
 const SERVER_ONLY = new Set([
+  "analytics/anonymous.ts",
   "analytics/client.ts",
   "analytics/config.ts",
   "analytics/cookie.ts",
