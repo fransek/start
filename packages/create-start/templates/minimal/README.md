@@ -107,8 +107,8 @@ Each feature's dependencies are only needed once it is added.
 2. Write the schema in `src/db/schema.ts`, add a `drizzle.config.ts` that
    points at it, and register its type in `start.config.ts`:
    `dbSchema: typeof import("./src/db/schema");`.
-3. Set `DATABASE_URL` in `.env.local`, and query through `db` and `runQuery`
-   from `@fransek/start/db`.
+3. Set `DATABASE_URL` in `.env.local`, and query through `db`, `runQuery`
+   and `runQueryRow` from `@fransek/start/db`.
 
 ### Auth
 

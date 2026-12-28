@@ -86,12 +86,15 @@ export const notes = pgTable(
 ```
 
 **Repository** (`server/repository.ts`): every query goes through `runQuery`,
-which turns a driver failure into a `DATABASE` error, and selects only the
-columns the view renders. No decisions: an empty result is a fact, not yet a
-not-found.
+or `runQueryRow` when it is about a single row, and selects only the columns the
+view renders. Both turn a driver failure into a `DATABASE` error. `runQueryRow`
+returns the row rather than an array, and an error when there is none:
+`NOT_FOUND` if you pass `notFound: "Note not found"`, as an update or delete by
+id should, and `DATABASE` otherwise, which suits an insert. No other decisions:
+an empty list is a fact, not a failure.
 
 ```ts
-import { db, runQuery } from "@fransek/start/db";
+import { db, runQuery, runQueryRow } from "@fransek/start/db";
 import { desc, eq } from "drizzle-orm";
 import { notes } from "../../../db/schema";
 
@@ -104,18 +107,18 @@ async function getNotes(userId: string) {
       orderBy: [desc(notes.createdAt), desc(notes.id)],
       limit: 100,
     }),
-    { userId },
+    { context: { userId } },
   );
 }
 
 async function createNote(userId: string, text: string) {
-  return await runQuery(
+  return await runQueryRow(
     "Creating note",
     db
       .insert(notes)
       .values({ userId, text })
       .returning({ id: notes.id, text: notes.text }),
-    { userId },
+    { context: { userId } },
   );
 }
 
@@ -133,7 +136,6 @@ controller.
 
 ```ts
 import { requireUser } from "@fransek/start/auth/session";
-import { AppError } from "@fransek/start/error";
 import { Result } from "evercatch";
 import repository from "./repository";
 
@@ -147,19 +149,7 @@ async function createNote(text: string) {
   const [userError, user] = await requireUser();
   if (userError) return Result.err(userError);
 
-  const [error, rows] = await repository.createNote(user.id, text);
-  if (error) return Result.err(error);
-
-  const note = rows.at(0);
-  if (!note) {
-    return Result.err(
-      new AppError("Insert returned no rows", AppError.Type.DATABASE, {
-        description: "Creating note",
-        context: { userId: user.id },
-      }),
-    );
-  }
-  return Result.ok(note);
+  return await repository.createNote(user.id, text);
 }
 
 export default { getNotes, createNote };

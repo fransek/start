@@ -1,5 +1,4 @@
 import { getUser, requireUser } from "@fransek/start/auth/session";
-import { AppError } from "@fransek/start/error";
 import type { InferOk } from "evercatch";
 import { Result } from "evercatch";
 import repository from "./repository";
@@ -27,56 +26,24 @@ async function createTodo(title: string) {
   const [userError, user] = await requireUser();
   if (userError) return Result.err(userError);
 
-  const [error, rows] = await repository.createTodo(user.id, title);
-  if (error) return Result.err(error);
-
-  const todo = rows.at(0);
-  if (!todo) {
-    return Result.err(
-      new AppError("Insert returned no rows", AppError.Type.DATABASE, {
-        description: "Creating todo",
-        context: { userId: user.id },
-      }),
-    );
-  }
-  return Result.ok(todo);
+  return await repository.createTodo(user.id, title);
 }
 
-/**
- * Someone else's todo and one that does not exist are the same `NOT_FOUND`
- * here and in `deleteTodo`: a distinct refusal would confirm to anyone that an
- * id is taken.
- */
 async function updateTodo(id: number, completed: boolean) {
   const [userError, user] = await requireUser();
   if (userError) return Result.err(userError);
 
-  const [error, rows] = await repository.updateTodo(id, user.id, completed);
-  if (error) return Result.err(error);
-
-  const todo = rows.at(0);
-  if (!todo) return Result.err(notFound("Updating todo", id, user.id));
-  return Result.ok(todo);
+  return await repository.updateTodo(id, user.id, completed);
 }
 
 async function deleteTodo(id: number) {
   const [userError, user] = await requireUser();
   if (userError) return Result.err(userError);
 
-  const [error, rows] = await repository.deleteTodo(id, user.id);
+  const [error] = await repository.deleteTodo(id, user.id);
   if (error) return Result.err(error);
-
-  if (rows.length === 0) {
-    return Result.err(notFound("Deleting todo", id, user.id));
-  }
   return Result.ok(null);
 }
-
-const notFound = (description: string, id: number, userId: string) =>
-  new AppError("Todo not found", AppError.Type.NOT_FOUND, {
-    description,
-    context: { id, userId },
-  });
 
 export default {
   getTodos,

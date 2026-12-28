@@ -3,8 +3,8 @@
 `@fransek/start/db`
 
 A [Drizzle](https://orm.drizzle.team) client on Postgres, bound to the
-application's schema, and `runQuery`, which turns a driver failure into a
-`DATABASE` `AppError`. Server-only throughout.
+application's schema, and `runQuery` and `runQueryRow`, which turn a driver
+failure into a `DATABASE` `AppError`. Server-only throughout.
 
 ## Turning it on
 
@@ -63,27 +63,44 @@ creating one fails, the dev server starts anyway and the database client says
 
 ```ts
 // src/modules/todos/server/repository.ts
-import { db, runQuery } from "@fransek/start/db";
+import { db, runQuery, runQueryRow } from "@fransek/start/db";
 import { todos } from "#/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 export function getTodos(ownerId: string) {
   return runQuery(
     "Getting todos",
     db.query.todos.findMany({ where: eq(todos.ownerId, ownerId) }),
-    { ownerId },
+    { context: { ownerId } },
+  );
+}
+
+export function deleteTodo(id: number, ownerId: string) {
+  return runQueryRow(
+    "Deleting todo",
+    db
+      .delete(todos)
+      .where(and(eq(todos.id, id), eq(todos.ownerId, ownerId)))
+      .returning({ id: todos.id }),
+    { context: { id, ownerId }, notFound: "Todo not found" },
   );
 }
 ```
 
 - `db`: the Drizzle client (`NodePgDatabase<DbSchema>`), with its `pg` pool
   as `db.$client`. Importing it from client code fails the build.
-- `runQuery(description, query, context?)`: awaits the query and returns a
+- `runQuery(description, query, { context }?)`: awaits the query and returns a
   `Result`, with any driver failure as a `DATABASE` error carrying the SQL,
   except a broken unique constraint, which is a `CONFLICT` (409, not captured).
   The bound parameters are left out of the error, since they are user content.
   Wrap every query in it: one that is not lets a driver exception escape as an
   unhandled rejection.
+- `runQueryRow(description, query, { context, notFound }?)`: `runQuery` for a
+  query about one row, such as an insert or a write by id with `.returning()`.
+  It returns the first row rather than an array. No row is a `NOT_FOUND` error
+  with `notFound` as its internal message, or a `DATABASE` error when `notFound`
+  is left out, which suits an insert. It takes a query that returns rows, so
+  read one with `findMany({ limit: 1 })` or `select()` rather than `findFirst`.
 
 On Vercel, the pool is attached with `attachDatabasePool`, so a suspended
 instance closes its connections instead of leaving them open on the database.
