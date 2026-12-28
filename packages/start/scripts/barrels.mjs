@@ -45,6 +45,7 @@ const SERVER_ONLY = new Set([
   "auth/create.ts",
   "auth/emails.tsx",
   "auth/instance.ts",
+  "auth/role-guard.ts",
   "auth/session-controller.ts",
   "auth/session.ts",
   "auth/throttle.ts",

@@ -4,6 +4,8 @@ import { auth } from "../app/auth";
 import type { RegisteredAuth } from "../app/register";
 import { AppError } from "../error/error";
 import { getRequestContext } from "../request/context";
+import type { RoleRequirement } from "./role";
+import { hasRole } from "./role";
 
 type InferredSession = RegisteredAuth["$Infer"]["Session"];
 type InferredUser = InferredSession["user"];
@@ -143,6 +145,32 @@ export async function requireUser(options?: SessionReadOptions) {
     return Result.err(
       new AppError("No session", AppError.Type.AUTH, {
         description: "Requiring a signed-in user",
+      }),
+    );
+  }
+  return Result.ok(user);
+}
+
+/**
+ * `requireUser`, but a user without the role is a `FORBIDDEN` failure, a 403
+ * once serialized. A list is met by any one of its roles. To refuse a whole
+ * API route, use `roleGuard`.
+ *
+ * Always reads the session fresh, so a role taken away stops working on the
+ * next request rather than when the cookie cache expires.
+ *
+ * @example
+ * const [error, user] = await requireRole(["admin", "editor"]);
+ * if (error) return Result.err(error);
+ */
+export async function requireRole(role: RoleRequirement) {
+  const [error, user] = await requireUser({ fresh: true });
+  if (error) return Result.err(error);
+  if (!hasRole(user, role)) {
+    return Result.err(
+      new AppError("Missing role", AppError.Type.FORBIDDEN, {
+        description: "Requiring a role",
+        context: { userId: user.id, role },
       }),
     );
   }
