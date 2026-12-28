@@ -2,7 +2,7 @@ import { attachDatabasePool } from "@vercel/functions";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { ResultAsync } from "evercatch";
+import { Result, ResultAsync } from "evercatch";
 import type { Pool } from "pg";
 import { serverEnv } from "../env/server";
 import { AppError } from "../error/error";
@@ -36,6 +36,20 @@ function requireDatabaseUrl() {
 // the instance alive until the pool has closed them. Off Vercel it does nothing.
 attachDatabasePool(db.$client);
 
+export interface RunQueryOptions {
+  /** What identifies the query, for the logs. Never sent to a client. */
+  context?: object;
+}
+
+export interface RunQueryOneOptions extends RunQueryOptions {
+  /**
+   * The error's internal message when there is no row, which makes it a
+   * `NOT_FOUND`. Leave it out where a row must come back, as from an insert:
+   * its absence is then a `DATABASE` error.
+   */
+  notFound?: string;
+}
+
 /**
  * Runs a query and turns a driver failure into a `DATABASE` error, or a
  * `CONFLICT` one when the query breaks a unique constraint. Every
@@ -43,12 +57,16 @@ attachDatabasePool(db.$client);
  * an unhandled rejection.
  *
  * @example
- * return await runQuery("Getting todos", db.query.todos.findMany());
+ * return await runQuery(
+ *   "Getting todos",
+ *   db.query.todos.findMany({ where: eq(todos.userId, userId) }),
+ *   { context: { userId } },
+ * );
  */
 export async function runQuery<TResult>(
   description: string,
   query: Promise<TResult>,
-  context?: object,
+  { context }: RunQueryOptions = {},
 ) {
   return await ResultAsync.from(query, (e) => {
     // Drizzle's message ends with the bound parameters, which are user content
@@ -62,6 +80,42 @@ export async function runQuery<TResult>(
     }
     return AppError.from(e, errorTypeOf(e), { description, context });
   });
+}
+
+/**
+ * `runQuery` for a query about a single row, such as an insert or a write by
+ * id with `returning`: the result is the first row rather than an array, and no
+ * row is an error.
+ *
+ * @example
+ * return await runQueryOne(
+ *   "Deleting todo",
+ *   db.delete(todos).where(eq(todos.id, id)).returning({ id: todos.id }),
+ *   { context: { id }, notFound: "Todo not found" },
+ * );
+ */
+export async function runQueryOne<TRow>(
+  description: string,
+  query: Promise<TRow[]>,
+  { context, notFound }: RunQueryOneOptions = {},
+) {
+  const [error, rows] = await runQuery(description, query, { context });
+  if (error) return Result.err(error);
+
+  if (rows.length === 0) {
+    return Result.err(
+      notFound === undefined
+        ? new AppError("Query returned no rows", AppError.Type.DATABASE, {
+            description,
+            context,
+          })
+        : new AppError(notFound, AppError.Type.NOT_FOUND, {
+            description,
+            context,
+          }),
+    );
+  }
+  return Result.ok(rows[0]);
 }
 
 /** Postgres's SQLSTATE for a row that would break a unique constraint. */

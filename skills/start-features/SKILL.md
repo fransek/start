@@ -66,8 +66,8 @@ go in `.env.local`, which is not committed. A blank variable counts as unset.
    `"db:migrate": "drizzle-kit migrate"`, `"db:studio": "drizzle-kit studio"`.
 6. Set `DATABASE_URL` in `.env.local` and `.env.example`.
 
-Query only from a module's repository, through `db` and `runQuery` from
-`@fransek/start/db` (see `start-module`). The area is server-only. After
+Query only from a module's repository, through `db`, `runQuery` and
+`runQueryOne` from `@fransek/start/db` (see `start-module`). The area is server-only. After
 changing the schema, run `db:generate` and `db:migrate`, and commit the
 migration under `drizzle/`.
 

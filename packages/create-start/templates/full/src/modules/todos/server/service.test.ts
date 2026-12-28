@@ -7,7 +7,7 @@ import service from "./service";
 
 // The repository and the session are the service's only dependencies, so
 // mocking them leaves the service's own decisions under test: who may act, and
-// what an empty result means.
+// as whom.
 vi.mock("./repository", () => ({
   default: {
     getTodos: vi.fn(),
@@ -32,6 +32,7 @@ const viewer = {
 const todo = { id: 1, title: "Hello", completed: false };
 
 const databaseError = new AppError("Connection lost", AppError.Type.DATABASE);
+const notFoundError = new AppError("Todo not found", AppError.Type.NOT_FOUND);
 const authError = new AppError("No session", AppError.Type.AUTH);
 const sessionStoreError = new AppError("Store down", AppError.Type.TECHNICAL);
 
@@ -77,7 +78,7 @@ describe("getTodos", () => {
 
 describe("createTodo", () => {
   it("writes the todo as the session's user", async () => {
-    vi.mocked(repository.createTodo).mockResolvedValue(Result.ok([todo]));
+    vi.mocked(repository.createTodo).mockResolvedValue(Result.ok(todo));
 
     const [, created] = await service.createTodo("Hello");
 
@@ -94,14 +95,6 @@ describe("createTodo", () => {
     expect(repository.createTodo).not.toHaveBeenCalled();
   });
 
-  it("treats an insert returning nothing as a failure", async () => {
-    vi.mocked(repository.createTodo).mockResolvedValue(Result.ok([]));
-
-    const [error] = await service.createTodo("Hello");
-
-    expect(error?.type).toBe(AppError.Type.DATABASE);
-  });
-
   it("propagates the repository's error unchanged", async () => {
     vi.mocked(repository.createTodo).mockResolvedValue(
       Result.err(databaseError),
@@ -116,7 +109,7 @@ describe("createTodo", () => {
 describe("updateTodo", () => {
   it("updates as the session's user", async () => {
     const done = { ...todo, completed: true };
-    vi.mocked(repository.updateTodo).mockResolvedValue(Result.ok([done]));
+    vi.mocked(repository.updateTodo).mockResolvedValue(Result.ok(done));
 
     const [, updated] = await service.updateTodo(1, true);
 
@@ -133,19 +126,20 @@ describe("updateTodo", () => {
     expect(repository.updateTodo).not.toHaveBeenCalled();
   });
 
-  // Someone else's todo updates no row, the same as a missing one.
-  it("reports no updated row as NOT_FOUND", async () => {
-    vi.mocked(repository.updateTodo).mockResolvedValue(Result.ok([]));
+  it("propagates the repository's error unchanged", async () => {
+    vi.mocked(repository.updateTodo).mockResolvedValue(
+      Result.err(notFoundError),
+    );
 
     const [error] = await service.updateTodo(1, true);
 
-    expect(error?.type).toBe(AppError.Type.NOT_FOUND);
+    expect(error).toBe(notFoundError);
   });
 });
 
 describe("deleteTodo", () => {
   it("deletes as the session's user", async () => {
-    vi.mocked(repository.deleteTodo).mockResolvedValue(Result.ok([{ id: 1 }]));
+    vi.mocked(repository.deleteTodo).mockResolvedValue(Result.ok({ id: 1 }));
 
     const [error] = await service.deleteTodo(1);
 
@@ -162,11 +156,13 @@ describe("deleteTodo", () => {
     expect(repository.deleteTodo).not.toHaveBeenCalled();
   });
 
-  it("reports no deleted row as NOT_FOUND", async () => {
-    vi.mocked(repository.deleteTodo).mockResolvedValue(Result.ok([]));
+  it("propagates the repository's error unchanged", async () => {
+    vi.mocked(repository.deleteTodo).mockResolvedValue(
+      Result.err(notFoundError),
+    );
 
     const [error] = await service.deleteTodo(1);
 
-    expect(error?.type).toBe(AppError.Type.NOT_FOUND);
+    expect(error).toBe(notFoundError);
   });
 });

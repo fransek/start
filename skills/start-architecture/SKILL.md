@@ -344,7 +344,7 @@ A controller is reachable only once it is mounted in `src/server/app.ts`.
 
 `server/service.ts`. Server-side business logic and orchestration: combining
 repositories or gateways, enforcing a rule, turning an ambiguous result into
-a definite one (an empty row set into a not-found, say). It composes `Result`
+a definite one (a payment "pending" too long into a failure, say). It composes `Result`
 values and returns one; it never touches a database driver or an HTTP client.
 
 Who is asking is one of those decisions, so the service resolves the actor
@@ -361,9 +361,10 @@ decision appears; needing to know who is asking is one.
 `server/repository.ts`. The module's database queries, including the column
 projection: it selects only what is rendered, so a result never carries
 fields the client had no business receiving. Every query goes through
-`runQuery` from `@fransek/start/db`, which turns a driver failure into an
-`AppError`. It holds no business rules: returning nothing is a fact, not yet a
-not-found. The tables come from `src/db/schema.ts`.
+`runQuery` or `runQueryOne` from `@fransek/start/db`, which turn a driver failure
+into an `AppError`. It holds no business rules. An empty list is a fact, not a
+failure; a single row that is missing is a `NOT_FOUND`, which `runQueryOne`
+returns when given `notFound`. The tables come from `src/db/schema.ts`.
 
 ### Gateway
 
@@ -389,8 +390,8 @@ other side.
 Tests are colocated with what they test as `<file>.test.ts`, and each targets
 a single layer with the layer it calls mocked. Where a layer's contract
 includes a detail its callers depend on, the test asserts it: that a
-repository selects only the columns the view renders, that a service reports
-a missing row as not-found rather than as a failure.
+repository selects only the columns the view renders, that a service gives
+a signed-out visitor an empty list rather than a failure.
 
 ## Adding or removing a module
 
