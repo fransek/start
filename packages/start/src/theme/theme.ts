@@ -1,6 +1,8 @@
 import config from "../app/config";
 import type { ThemeMode } from "../config/config";
 
+export type { ThemeMode };
+
 const STORAGE_KEY = "theme";
 const MODES: readonly ThemeMode[] = ["light", "dark", "auto"];
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -14,12 +16,22 @@ export function readStoredThemeMode(): ThemeMode {
     return config.theme.defaultMode;
   }
 
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  return isThemeMode(stored) ? stored : config.theme.defaultMode;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    return isThemeMode(stored) ? stored : config.theme.defaultMode;
+  } catch {
+    // Accessing storage throws where the browser blocks it.
+    return config.theme.defaultMode;
+  }
 }
 
+/** Stores the visitor's pick, unless the browser blocks storage. */
 export function writeStoredThemeMode(mode: ThemeMode) {
-  window.localStorage.setItem(STORAGE_KEY, mode);
+  try {
+    window.localStorage.setItem(STORAGE_KEY, mode);
+  } catch {
+    // The pick still applies, until the page is left.
+  }
 }
 
 /**
@@ -69,8 +81,8 @@ export function followSystemTheme() {
  * `applyThemeMode` for the stored mode, as a script the document runs before
  * its first paint, so a page never flashes the other scheme while it hydrates.
  * It leaves the `theme-color` tags alone: React renders those, and changing
- * them before hydration is a mismatch. `applyThemeMode` catches them up once
- * the header mounts.
+ * them before hydration is a mismatch. `useThemeMode` catches them up once it
+ * mounts.
  */
 export const themeInitScript = `(function(){try{
 var stored=localStorage.getItem(${JSON.stringify(STORAGE_KEY)});

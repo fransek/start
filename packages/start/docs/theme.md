@@ -32,30 +32,41 @@ one is the config's `theme.defaultMode`.
 ## A mode switcher
 
 ```tsx
-import {
-  applyThemeMode,
-  followSystemTheme,
-  readStoredThemeMode,
-  writeStoredThemeMode,
-} from "@fransek/start/theme";
-import type { ThemeMode } from "@fransek/start/config";
+import type { ThemeMode } from "@fransek/start/theme";
+import { useThemeMode } from "@fransek/start/theme";
+
+const MODES: ThemeMode[] = ["light", "dark", "auto"];
 
 function ThemeSwitcher() {
-  const [mode, setMode] = useState<ThemeMode>(readStoredThemeMode);
+  const [mode, setMode] = useThemeMode();
 
-  useEffect(() => {
-    applyThemeMode(mode);
-    if (mode === "auto") return followSystemTheme();
-  }, [mode]);
-
-  function choose(next: ThemeMode) {
-    writeStoredThemeMode(next);
-    setMode(next);
-  }
-
-  // …
+  return MODES.map((option) => (
+    <button
+      key={option}
+      aria-pressed={option === mode}
+      onClick={() => setMode(option)}
+    >
+      {option}
+    </button>
+  ));
 }
 ```
+
+`useThemeMode()` returns the visitor's mode and a setter that applies a new one
+and stores it in `localStorage`.
+
+- The mode is `null` on the server and while hydrating, since the server cannot
+  read the visitor's storage. Render no option as picked until it is known.
+- Every caller shares one mode, so two switchers (a desktop bar and a mobile
+  menu) stay in step.
+- Under `auto` the page follows the system's scheme as it changes, for as long
+  as a component that calls the hook is mounted. If the switcher only renders in
+  a menu, call the hook in the layout as well.
+
+## Without the hook
+
+What `useThemeMode` is built from, for code outside React. A mode applied this
+way does not update the hook's callers.
 
 - `readStoredThemeMode()`: the visitor's pick, or the default. The default on
   the server.
