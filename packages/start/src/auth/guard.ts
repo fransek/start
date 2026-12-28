@@ -1,4 +1,7 @@
 import type { ParsedLocation } from "@tanstack/react-router";
+import { notFound } from "@tanstack/react-router";
+import type { RoleRequirement } from "./role";
+import { hasRole } from "./role";
 import { sessionFromContext } from "./root-route";
 import type { SerializedSessionUser } from "./session";
 
@@ -6,6 +9,19 @@ import type { SerializedSessionUser } from "./session";
 export interface GuardOptions {
   context: object;
   location: Pick<ParsedLocation, "href">;
+}
+
+/** Who `requireSignedIn` lets through, and where it sends everyone else. */
+export interface RequireSignedInOptions {
+  /** Builds the redirect for a signed-out visitor from the page they asked for. */
+  signIn: (returnTo: string) => unknown;
+  /** The role the page is for, or a list of which any one is enough. */
+  role?: RoleRequirement;
+  /**
+   * Builds what is thrown for a signed-in visitor without `role`, such as a
+   * redirect. Default: `notFound()`, a 404 page.
+   */
+  forbidden?: (session: SerializedSessionUser) => unknown;
 }
 
 /**
@@ -29,13 +45,19 @@ export interface GuardOptions {
  *
  * The sign-in page reads the path back through `returnPath`. A layout route
  * with this in its `beforeLoad` protects every page under it.
+ *
+ * With `role`, a signed-in visitor without that role gets the not-found page,
+ * or what `forbidden` builds. This decides which page to show, from a session
+ * that can be minutes old. What keeps the page's data from them is the API
+ * behind it, with `roleGuard` or `requireRole`.
  */
 export function requireSignedIn(
   options: GuardOptions,
-  { signIn }: { signIn: (returnTo: string) => unknown },
+  { signIn, role, forbidden = () => notFound() }: RequireSignedInOptions,
 ): { session: SerializedSessionUser } {
   const session = sessionFromContext(options.context);
   if (!session) throw signIn(options.location.href);
+  if (role !== undefined && !hasRole(session, role)) throw forbidden(session);
   return { session };
 }
 

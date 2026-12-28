@@ -32,6 +32,40 @@ describe("requireSignedIn", () => {
   });
 });
 
+describe("requireSignedIn with a role", () => {
+  const admin = { ...user, role: "admin" };
+  const signIn = () => ({ to: "/sign-in" });
+  const open = (session: object | null, options: object = {}) =>
+    requireSignedIn(
+      { context: { session }, location },
+      { signIn, role: "admin", ...options },
+    );
+
+  it("returns a user with the role", () => {
+    expect(open(admin)).toEqual({ session: admin });
+  });
+
+  it("still sends a signed-out visitor to sign in", () => {
+    expect(() => open(null)).toThrow(
+      expect.objectContaining({ to: "/sign-in" }),
+    );
+  });
+
+  it("answers a user without the role with the not-found page", () => {
+    expect(() => open(user)).toThrow(
+      expect.objectContaining({ isNotFound: true }),
+    );
+  });
+
+  it("throws what forbidden builds instead, when given", () => {
+    expect(() =>
+      open(user, {
+        forbidden: (session: typeof user) => ({ for: session.id }),
+      }),
+    ).toThrow(expect.objectContaining({ for: "u1" }));
+  });
+});
+
 describe("redirectSignedIn", () => {
   it("lets a signed-out visitor through", () => {
     const home = vi.fn();
