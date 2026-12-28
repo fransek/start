@@ -36,7 +36,7 @@ Related skills:
 | `start.translations.ts`    | The strings the package shows a user, per locale (optional with one locale)     |
 | `vite.config.ts`           | The package's `start()` plugin, before `tanstackStart()`; turns on auth         |
 | `src/server/app.ts`        | The Hono API under `/api`; mounts every controller; exports `AppType`           |
-| `src/server.ts`            | The server entry: request context and security headers. Rarely edited           |
+| `src/server.ts`            | The server entry, `createStartEntry`; `onResponse` there changes any response    |
 | `src/routes/`              | Pages. With more than one locale, they live under `src/routes/$locale/`         |
 | `src/routes/api/$.ts`      | The catch-all that hands `/api/*` to Hono. Never add API routes beside it       |
 | `src/modules/<name>/`      | Feature modules (see `start-module`)                                            |
@@ -72,6 +72,7 @@ ones an app reaches for most:
 | `@fransek/start/analytics/middleware`       | `analyticsMiddleware`                           |
 | `@fransek/start/security/rate-limit`        | `rateLimit`, `createRateLimiter`                |
 | `@fransek/start/security/client-address`    | `getClientAddress`                              |
+| `@fransek/start/server`                     | `createStartEntry`, for `src/server.ts`         |
 | `@fransek/start/db`, `@fransek/start/redis` | the whole area is server-only                   |
 
 A route file is bundled for the browser too, so it never imports any of

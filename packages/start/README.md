@@ -22,8 +22,8 @@ Both tree-shake the same in a production build. A barrel leaves out the
 area's server-only files, though, because the dev server does not tree-shake:
 a browser importing a barrel would load them, and they fail there on import.
 Import those by path, as `api/response` above; each barrel names the ones it
-leaves out. `db` and `redis` are server-only throughout, so their barrels are
-whole. The package is ESM only, and needs Vite.
+leaves out. `db`, `redis` and `server` are server-only throughout, so their
+barrels are whole. The package is ESM only, and needs Vite.
 
 ## Setup
 
@@ -78,6 +78,17 @@ types them.
    @import "tailwindcss";
    @import "@fransek/ui";
    @import "@fransek/start";
+   ```
+
+4. Export the server entry, which gives each request its context and each
+   response its [security headers](docs/security.md):
+
+   ```ts
+   // src/server.ts
+   import { createStartEntry } from "@fransek/start/server";
+   import { app } from "./server/app";
+
+   export default createStartEntry({ app });
    ```
 
 ## Swapping components
