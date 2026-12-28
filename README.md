@@ -1,10 +1,11 @@
-# start-lib
+# start
 
 Home of [`@fransek/start`](packages/start), the shared foundations of the
-[fransek/start](https://github.com/fransek/start) template published as one
-tree-shakable npm package; [`@fransek/create-start`](packages/create-start),
-which scaffolds an app on it (`pnpm create @fransek/start`); and an
-[example app](examples/app) that consumes it.
+original [start-template](https://github.com/fransek/start-template) repo
+published as one tree-shakable npm package;
+[`@fransek/create-start`](packages/create-start), which scaffolds an app on it
+(`pnpm create @fransek/start`); and an [example app](examples/app) that
+consumes it.
 
 ## Layout
 
@@ -21,7 +22,7 @@ which scaffolds an app on it (`pnpm create @fransek/start`); and an
   `pnpm create-start:local` scaffolds one into `playground/` from the local
   packages, to look at.
 - `skills` — the agent skills for building an app on the package, for
-  `npx skills add fransek/start-lib` (and so listed on [skills.sh](https://skills.sh)).
+  `npx skills add fransek/start` (and so listed on [skills.sh](https://skills.sh)).
   Every `create-start` template ships the same skills in `.claude/skills`; a
   test fails when the copies drift apart, so edit them together.
 - `examples/app` — a minimal TanStack Start app that depends on the package

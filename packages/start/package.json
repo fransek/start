@@ -4,21 +4,21 @@
   "type": "module",
   "author": "Frans Ekman <fransedvinekman@gmail.com>",
   "license": "MIT",
-  "description": "The shared foundations of the fransek/start template: errors, i18n, auth, API, analytics and more for TanStack Start apps.",
+  "description": "The shared foundations of the fransek/start-template repo: errors, i18n, auth, API, analytics and more for TanStack Start apps.",
   "keywords": [
     "tanstack-start",
     "react",
     "hono",
     "better-auth"
   ],
-  "homepage": "https://github.com/fransek/start-lib/tree/main/packages/start#readme",
+  "homepage": "https://github.com/fransek/start/tree/main/packages/start#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/fransek/start-lib.git",
+    "url": "git+https://github.com/fransek/start.git",
     "directory": "packages/start"
   },
   "bugs": {
-    "url": "https://github.com/fransek/start-lib/issues"
+    "url": "https://github.com/fransek/start/issues"
   },
   "bin": {
     "fransek-start": "./bin/fransek-start.mjs"

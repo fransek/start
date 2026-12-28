@@ -3,7 +3,7 @@
   "changelog": [
     "@changesets/changelog-github",
     {
-      "repo": "fransek/start-lib"
+      "repo": "fransek/start"
     }
   ],
   "commit": false,

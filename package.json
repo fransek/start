@@ -1,13 +1,13 @@
 {
-  "name": "start-lib",
+  "name": "start",
   "private": true,
-  "homepage": "https://github.com/fransek/start-lib#readme",
+  "homepage": "https://github.com/fransek/start#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/fransek/start-lib.git"
+    "url": "git+https://github.com/fransek/start.git"
   },
   "bugs": {
-    "url": "https://github.com/fransek/start-lib/issues"
+    "url": "https://github.com/fransek/start/issues"
   },
   "scripts": {
     "build": "pnpm --filter \"./packages/*\" build",

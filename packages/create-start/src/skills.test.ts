@@ -43,7 +43,7 @@ it("gives every template the same agent skills", async () => {
   for (const skills of rest) expect(skills).toEqual(first);
 });
 
-// `npx skills add fransek/start-lib` installs the repo's top-level skills/, so
+// `npx skills add fransek/start` installs the repo's top-level skills/, so
 // it has to be the same set the templates ship.
 it("publishes the templates' agent skills unchanged in skills/", async () => {
   const template = path.join(templatesDir, templates[0].name);

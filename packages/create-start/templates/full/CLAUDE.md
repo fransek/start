@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with
 code in this repository.
 
 Start app is a [TanStack Start](https://tanstack.com/start) app built on
-[`@fransek/start`](https://github.com/fransek/start-lib/tree/main/packages/start).
+[`@fransek/start`](https://github.com/fransek/start/tree/main/packages/start).
 `README.md` says where things are and how to turn on the package's optional
 features.
 

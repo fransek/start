@@ -11,14 +11,14 @@
     "scaffold",
     "template"
   ],
-  "homepage": "https://github.com/fransek/start-lib/tree/main/packages/create-start#readme",
+  "homepage": "https://github.com/fransek/start/tree/main/packages/create-start#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/fransek/start-lib.git",
+    "url": "git+https://github.com/fransek/start.git",
     "directory": "packages/create-start"
   },
   "bugs": {
-    "url": "https://github.com/fransek/start-lib/issues"
+    "url": "https://github.com/fransek/start/issues"
   },
   "bin": {
     "create-start": "./dist/index.js"
