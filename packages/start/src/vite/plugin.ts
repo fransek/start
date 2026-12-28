@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { loadEnv } from "vite";
+import type { DeploymentEnv } from "../env/deployment";
 import { createClaimableDatabase, writeDatabaseUrl } from "./neon";
 
 export interface StartPluginOptions {
@@ -152,6 +153,18 @@ function isInstalled(dependency: string, appRoot: string) {
 }
 
 /**
+ * Which deployment the app is served or built for. Only the dev server is
+ * development: a build that is not a Vercel preview's is production, so one
+ * made elsewhere never shows what production hides.
+ */
+function deploymentOf(command: "serve" | "build"): DeploymentEnv {
+  if (command === "serve") return "development";
+  // The process's own variable, not a `.env` file's: `vercel env pull` writes
+  // `VERCEL_ENV` to one, where it says nothing about a build made locally.
+  return process.env.VERCEL_ENV === "preview" ? "preview" : "production";
+}
+
+/**
  * Connects the package to the application: its config, translations,
  * database schema, environment variables and replacement components, each read
  * by the package through a virtual module that this resolves, and the optional
@@ -286,6 +299,14 @@ export function start(
           : []),
       ];
       const resolved = {
+        // Replaced in the source before bundling, so code it rules out takes
+        // the modules only that code imports with it, lazy ones included. A
+        // constant in a virtual module would leave a lazy one's chunk behind.
+        define: {
+          "import.meta.env.DEPLOYMENT_ENV": JSON.stringify(
+            deploymentOf(command),
+          ),
+        },
         // The package imports the virtual modules above, which only this
         // plugin can resolve. Pre-bundling it (in the browser) or leaving it
         // for Node to load (on the server) would both bypass the plugin.

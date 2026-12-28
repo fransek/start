@@ -24,6 +24,9 @@ beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), "start-plugin-"));
   vi.stubEnv("POSTHOG_KEY", undefined);
   vi.stubEnv("VITE_POSTHOG_KEY", undefined);
+  vi.stubEnv("VERCEL_ENV", undefined);
+  // No database is created for a dev server.
+  vi.stubEnv("CI", "true");
 });
 
 afterEach(() => {
@@ -34,12 +37,18 @@ afterEach(() => {
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
 
 /** The plugin as Vite drives it, with `this.resolve` answering every file. */
-function setup(options?: StartPluginOptions) {
+function setup(
+  options?: StartPluginOptions,
+  command: "build" | "serve" = "build",
+) {
   const plugin = start(options);
   const config = (plugin.config as Hook)(
     { root },
-    { mode: "production", command: "build" },
-  ) as { optimizeDeps: { include: string[] } };
+    { mode: "production", command },
+  ) as {
+    define: Record<string, string>;
+    optimizeDeps: { include: string[] };
+  };
   (plugin.configResolved as Hook)({ root, envDir: root, mode: "production" });
   const context = { resolve: async (id: string) => ({ id }) };
   const resolve = async (id: string) =>
@@ -54,6 +63,7 @@ function setup(options?: StartPluginOptions) {
     resolve,
     load,
     prebundled: config.optimizeDeps.include,
+    deployment: config.define["import.meta.env.DEPLOYMENT_ENV"],
     api: plugin.api!,
   };
 }
@@ -131,6 +141,29 @@ describe("start", () => {
     expect(await load("virtual:@fransek/start/enabled-features")).toContain(
       "export const analytics = false;",
     );
+  });
+
+  it.each([
+    ["build", undefined, "production"],
+    ["build", "production", "production"],
+    ["build", "preview", "preview"],
+    // `vercel env pull` and `vercel env run` set this outside Vercel.
+    ["build", "development", "production"],
+    ["serve", undefined, "development"],
+    ["serve", "development", "development"],
+  ] as const)(
+    "fixes the deployment of a %s with VERCEL_ENV %s as %s",
+    (command, vercelEnv, expected) => {
+      vi.stubEnv("VERCEL_ENV", vercelEnv);
+
+      expect(setup({}, command).deployment).toBe(`"${expected}"`);
+    },
+  );
+
+  it("ignores a VERCEL_ENV pulled into a .env file", () => {
+    writeFileSync(path.join(root, ".env.local"), "VERCEL_ENV=preview");
+
+    expect(setup().deployment).toBe('"production"');
   });
 
   it("pre-bundles what the package's browser code imports", () => {

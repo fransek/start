@@ -22,7 +22,7 @@ variable present and empty.
 | `RESEND_API_KEY`, `EMAIL_FROM`                                                   | [Email](email.md)                  | Both or neither. `EMAIL_FROM` is a sender on a domain verified with Resend.             |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`                             | [Redis](redis.md)                  | Both or neither.                                                                        |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN`                                           | [Redis](redis.md)                  | The names the Vercel Marketplace sets; folded into the `UPSTASH_*` pair.                |
-| `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL` | [Security](security.md#origins)    | Set by Vercel.                                                                          |
+| `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL` | [Security](security.md#origins)    | Set by Vercel. `VERCEL_ENV` also decides [`deploymentEnv`](#deploymentenv).             |
 | `NODE_ENV`                                                                       |                                    | `production` makes the auth secret required and turns off console email.                |
 
 A pair given by half fails at boot, rather than on the first email or Redis
@@ -77,6 +77,48 @@ for it, and the message says so.
 From `@fransek/start/env/client`, safe on both sides: the `VITE_` variables Vite
 inlines into the client build, validated. A value is fixed when the app is
 built, so changing one means rebuilding.
+
+## `deploymentEnv`
+
+From `@fransek/start/env`, safe on both sides: where the app runs, as
+`"development"`, `"preview"` or `"production"`. For what production should not
+show, such as dev tools:
+
+```ts
+import { deploymentEnv } from "@fransek/start/env";
+
+if (deploymentEnv !== "production") { ... }
+```
+
+| Value         | When                                                            |
+| ------------- | --------------------------------------------------------------- |
+| `development` | The dev server (`vite dev`), and Vitest with the plugin         |
+| `preview`     | A build with `VERCEL_ENV=preview`, custom environments included |
+| `production`  | Any other build, one run locally included                       |
+
+`NODE_ENV` cannot tell a preview from production: it is `production` in both.
+
+The Vite plugin fixes the value when the app is built, so the server and the
+browser always agree, and a bundle leaves out code that a comparison rules
+out. A few things follow:
+
+- `VERCEL_ENV` is read from the build's own environment, not from `.env`
+  files, where `vercel env pull` writes it. On Vercel it needs "Enable access
+  to System Environment Variables" in the project's settings; without it a
+  preview counts as production.
+- A module behind a dynamic `import()` still gets a chunk in the build, though
+  nothing loads it. To leave that out too, compare the value Vite replaces in
+  the source, which `deploymentEnv` holds:
+
+  ```ts
+  const DevTools =
+    import.meta.env.DEPLOYMENT_ENV !== "production"
+      ? lazy(() => import("./dev-tools"))
+      : null;
+  ```
+
+- Hiding a control does not protect what it calls. Check `deploymentEnv` on
+  the server as well.
 
 ## Your own variables
 

@@ -10,6 +10,8 @@
 //    2, through the example app's own imports.
 // 2. Checks the example app's own client build, from its source maps, for any
 //    server-only package. Run it after `vite build`.
+// 3. Builds code that only runs outside production, and checks that a
+//    production build leaves it out and a preview's keeps it.
 import { start } from "@fransek/start/vite/plugin";
 import {
   mkdirSync,
@@ -185,6 +187,50 @@ try {
       console.log(`✓ ${label} (${modules.length} modules)`);
     }
   }
+
+  // What `deploymentEnv` rules out goes, and what `import.meta.env` does goes
+  // with its lazy chunks.
+  writeFileSync(
+    path.join(dir, "dev-tools.ts"),
+    `export const tools = "LAZY_DEV_TOOLS"; console.log(tools);`,
+  );
+  const deploymentEntry = path.join(dir, "deployment.ts");
+  writeFileSync(
+    deploymentEntry,
+    `import { deploymentEnv } from "@fransek/start/env";
+    if (deploymentEnv !== "production") console.log("INLINE_DEV_TOOLS");
+    if (import.meta.env.DEPLOYMENT_ENV !== "production") void import("./dev-tools");
+    console.log("ALWAYS");`,
+  );
+  const vercelEnv = process.env.VERCEL_ENV;
+  for (const deployment of ["production", "preview"]) {
+    process.env.VERCEL_ENV = deployment;
+    const output = await build({
+      configFile: false,
+      logLevel: "silent",
+      root: appRoot,
+      plugins: [start()],
+      build: { write: false, rollupOptions: { input: deploymentEntry } },
+    });
+    const code = [output]
+      .flat()
+      .flatMap((result) => ("output" in result ? result.output : []))
+      .map((file) => (file.type === "chunk" ? file.code : ""))
+      .join("\n");
+    const kept = ["ALWAYS", "INLINE_DEV_TOOLS", "LAZY_DEV_TOOLS"].filter(
+      (marker) => code.includes(marker),
+    );
+    if (kept.length === (deployment === "production" ? 1 : 3)) {
+      console.log(`✓ dev-only code in a ${deployment} build`);
+    } else {
+      failed = true;
+      console.error(
+        `✗ dev-only code in a ${deployment} build\n  has: ${kept.join(", ")}`,
+      );
+    }
+  }
+  if (vercelEnv === undefined) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = vercelEnv;
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

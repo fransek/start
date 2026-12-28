@@ -176,6 +176,13 @@ Import nothing from `@fransek/start/env` in those two files: it reads them.
 Add it to `.env.example` with a comment. Only `VITE_` variables reach the
 browser, and their values are fixed when the app is built.
 
+For code that production should not run, compare `deploymentEnv`
+(`@fransek/start/env`, both sides): `"development"` under the dev server,
+`"preview"` on a Vercel preview, `"production"` in any other build. Around a
+dynamic `import()`, compare `import.meta.env.DEPLOYMENT_ENV` instead, the same
+value, so the build leaves the chunk out. Not `NODE_ENV`, which is
+`production` on a preview too.
+
 ## Strings
 
 A view renders no literal user-facing strings. Each module keeps its own in
