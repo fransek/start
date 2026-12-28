@@ -111,8 +111,14 @@ Then:
   (signed-out is an `AUTH` error) from `@fransek/start/auth/session`. A
   service resolves the actor this way, never from the payload.
   `getAuthSession` there adds the Better Auth session itself. All three may
-  answer from a cookie up to five minutes old; for admin access and the like,
-  pass `{ fresh: true }`, so a revoked session or role is refused at once.
+  answer from a cookie up to five minutes old; for what must not outlive a
+  revoked session, pass `{ fresh: true }`.
+- To restrict an API to a role, `.use(roleGuard("admin"))`
+  (`@fransek/start/auth/role-guard`) on its controller, or `requireRole` from
+  `@fransek/start/auth/session` in a service. Both take a list too and always
+  read a fresh session. For a page, pass `role` to `requireSignedIn`. That only
+  decides what to show, so guard its API as well. `hasRole(user, role)` from
+  `@fransek/start/auth` hides a link.
 - In a component, `useSession()` from `@fransek/start/auth`.
 - Sign in and out with `authClient` from `@fransek/start/auth`, wrapped in
   `processAuthRequest(...)` to get a `Result`, then call the function from

@@ -156,22 +156,12 @@ export async function getTodos() {
 
 All three may answer from Better Auth's cookie cache, so a session revoked
 elsewhere, or a role taken away, can keep working for up to five minutes. That
-is fine for most pages. Where it is not, such as admin access, pass
-`{ fresh: true }` to read the session store instead:
+is fine for most pages. Where it is not, such as deleting an account, pass
+`{ fresh: true }` to read the session store instead. The [role
+guards](#roles) always do.
 
 ```ts
-import { requireUser } from "@fransek/start/auth/session";
-import { AppError } from "@fransek/start/error";
-import { Result } from "evercatch";
-
-export async function requireAdmin() {
-  const [error, user] = await requireUser({ fresh: true });
-  if (error) return Result.err(error);
-  if (user.role !== "admin") {
-    return Result.err(new AppError("Not an admin", AppError.Type.FORBIDDEN));
-  }
-  return Result.ok(user);
-}
+const [error, user] = await requireUser({ fresh: true });
 ```
 
 - It costs a lookup in the session store, once per request however many
@@ -189,6 +179,46 @@ instance itself, for `auth.handler` and `auth.api`; see
 `@fransek/start/auth/create`) says what the sign-in page may
 offer: `passwordReset` (off in production without email) and
 `emailVerification` (on only where email reaches a real inbox).
+
+## Roles
+
+For users with a `role`, such as the [admin plugin](#plugins-and-options)
+gives them. `roleGuard`, Hono middleware from `@fransek/start/auth/role-guard`
+(server-only), closes a whole controller:
+
+```ts
+import { roleGuard } from "@fransek/start/auth/role-guard";
+
+export const adminController = new Hono()
+  .use(roleGuard("admin"))
+  .get("/users", async (c) => response.json(c, await listUsers()));
+```
+
+A signed-out visitor gets a 401 and a user without the role a 403. Every
+response is sent with `Cache-Control: private, no-store`, unless a handler
+behind the guard sets its own.
+
+`requireRole`, from `@fransek/start/auth/session` (server-only), is the same
+check for a service. It is `requireUser` with a `FORBIDDEN` failure for a user
+without the role:
+
+```ts
+const [error, user] = await requireRole(["admin", "editor"]);
+if (error) return Result.err(error);
+```
+
+- Both take one role, or a list of which any one is enough. A user can hold
+  several, in the admin plugin's comma-separated form or as a list.
+- Both read the session fresh, so a role taken away stops working on the next
+  request. The note on Redis [above](#on-the-server) applies.
+- The roles are typed from the registered `auth`: the admin plugin's `roles`
+  option, or its `"admin" | "user"`. Without that plugin they follow the app's
+  own `role` field. An unknown role is a type error.
+- `hasRole(user, role)`, from `@fransek/start/auth`, checks a user you already
+  have. Use it in a component to hide a link, or on the server for a user
+  found by the token a request carries instead of a session.
+
+For pages, see [Pages for a role](#pages-for-a-role).
 
 ## In components
 
@@ -274,6 +304,38 @@ export const Route = createFileRoute("/$locale/account")({
 ```
 
 Put it in a layout route's `beforeLoad` to protect every page under it.
+
+### Pages for a role
+
+Pass `role` as well, one or a list, to open the page only to users who have
+it:
+
+```tsx
+export const Route = createFileRoute("/$locale/admin")({
+  beforeLoad: (options) =>
+    requireSignedIn(options, {
+      role: "admin",
+      signIn: (returnTo) =>
+        redirect({
+          to: "/$locale/sign-in",
+          params: options.params,
+          search: { redirect: returnTo },
+        }),
+    }),
+  component: Outlet,
+});
+```
+
+A signed-in visitor without the role gets the not-found page, with a 404. To
+do something else, return it from `forbidden`:
+`forbidden: () => redirect({ to: "/$locale", params: options.params })`.
+
+This only decides which page to show. The session it reads can be a few
+minutes old, and the page's code is in the browser bundle, so guard the API
+behind the page with `roleGuard` or `requireRole`. The route's `head` still
+runs for a visitor who gets the 404, so keep anything private out of its title.
+
+### The sign-in page
 
 The sign-in page reads the path back with `returnPath(value, current?)`, which
 answers it only when it stays on this site: an absolute URL,
