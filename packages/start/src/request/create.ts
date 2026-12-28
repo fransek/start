@@ -18,7 +18,7 @@ function once<T>(compute: () => T): () => T {
 }
 
 /**
- * The context for one incoming request, built by `src/server.ts` before
+ * The context for one incoming request, built by `createStartEntry` before
  * TanStack Start sees the request. Server-only.
  *
  * Every derived value is computed from `request` on first use, so a request

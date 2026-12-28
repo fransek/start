@@ -10,33 +10,8 @@ out once per request, and only if something asks.
 
 ## Setup
 
-Build the context in the TanStack Start server entry, `src/server.ts`, and hand
-it to the handler. The same entry is where the API is served in-process and
-the security headers are added:
-
-```ts
-// src/server.ts
-import { createInProcessFetch } from "@fransek/start/api/in-process";
-import { createRequestContext } from "@fransek/start/request/create";
-import { withSecurityHeaders } from "@fransek/start/security/headers";
-import { getRequest } from "@tanstack/react-start/server";
-import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
-import { app } from "./server/app";
-
-const fetchApi = createInProcessFetch(app.fetch, getRequest);
-
-export default createServerEntry({
-  async fetch(request) {
-    const context = createRequestContext(request, { fetchApi });
-    const response = await handler.fetch(request, { context });
-    return withSecurityHeaders(response, context.nonce);
-  },
-});
-```
-
-`createInProcessFetch` is what lets the RPC client call the API as a function
-during server rendering; see [API](api.md#in-process-calls).
-`withSecurityHeaders` is covered under [Security](security.md).
+`createStartEntry({ app })` in `src/server.ts` builds the context and hands it
+to TanStack Start; see [Server entry](server.md).
 
 ## The context
 

@@ -13,7 +13,7 @@ const inProcessRequests = new WeakSet<Request>();
 
 /**
  * A `fetch` that hands a request to the API in this process, made once by
- * `src/server.ts` and used by the RPC client on the server. A route loader runs
+ * `createStartEntry` and used by the RPC client on the server. A route loader runs
  * on the server during SSR and in the browser after it, so this is what lets
  * the same `api.<module>.$get()` serve both: over HTTP in the browser,
  * as a function call here.

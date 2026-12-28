@@ -141,8 +141,7 @@ a Hono app typed apart from `AppType`.
 A route loader runs on the server during SSR and in the browser after it. The
 client works in both: over HTTP in the browser, and on the server as a
 function call into the API in the same process, through the `fetchApi` the
-server entry put on the [request context](request.md). Set it up with
-`createInProcessFetch(app.fetch, getRequest)` in `src/server.ts`.
+[server entry](server.md) put on the [request context](request.md).
 `isInProcessRequest(request)` tells the two apart; the
 [analytics middleware](analytics.md) uses it to skip them.
 

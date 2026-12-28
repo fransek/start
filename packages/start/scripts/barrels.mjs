@@ -65,6 +65,7 @@ const SERVER_ONLY = new Set([
   "security/headers.ts",
   "security/origins.ts",
   "security/rate-limit.ts",
+  "server/entry.ts",
 ]);
 
 // Marks a barrel for an area with no browser code, which the browser check skips.
