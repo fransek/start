@@ -15,8 +15,9 @@ export interface StartPluginOptions {
    */
   translations?: string;
   /**
-   * The application's Drizzle schema module. Default: `src/db/schema.ts`, or
-   * an empty schema when that file does not exist.
+   * The application's Drizzle schema module: a file, or a directory with an
+   * `index.ts`. Default: `src/db/schema.ts`, else `src/db/schema/index.ts`,
+   * or an empty schema when neither exists.
    */
   dbSchema?: string;
   /**
@@ -98,6 +99,8 @@ export interface StartPluginApi {
 }
 
 const PACKAGE = "@fransek/start";
+// Where the schema is looked for when `dbSchema` does not say, in order.
+const DEFAULT_SCHEMAS = ["src/db/schema.ts", "src/db/schema/index.ts"];
 const virtual = (name: string) => `virtual:${PACKAGE}/${name}`;
 // Rollup's convention for a module no file backs, so no other plugin tries to
 // load it from disk.
@@ -183,6 +186,12 @@ export function start(
   let analytics = options.analytics ?? false;
   let root = process.cwd();
 
+  /** The schema's path, or `undefined` when the application has none. */
+  const findSchema = (appRoot: string) =>
+    (options.dbSchema ? [options.dbSchema] : DEFAULT_SCHEMAS)
+      .map((file) => path.resolve(appRoot, file))
+      .find((file) => existsSync(file));
+
   // Each optional file, with the module that stands in when it is missing.
   // One the application names explicitly must exist.
   const files: Record<string, { file: string; fallback?: string }> = {
@@ -196,7 +205,7 @@ export function start(
         : `export { defaultTranslations as translations } from "${PACKAGE}/app/default-translations";`,
     },
     [virtual("db-schema")]: {
-      file: options.dbSchema ?? "src/db/schema.ts",
+      file: options.dbSchema ?? DEFAULT_SCHEMAS[0],
       fallback: options.dbSchema ? undefined : "export {};",
     },
     [virtual("auth")]: {
@@ -231,6 +240,9 @@ export function start(
 
   /** Where a file is, or `undefined` when its fallback stands in for it. */
   const locate = (id: string) => {
+    if (id === virtual("db-schema") && !options.dbSchema) {
+      return findSchema(root);
+    }
     const { file, fallback } = files[id];
     const absolute = path.resolve(root, file);
     return fallback !== undefined && !existsSync(absolute)
@@ -321,10 +333,7 @@ export function start(
         mode !== "test" &&
         !process.env.CI &&
         (options.claimableDatabase ??
-          (auth ||
-            existsSync(
-              path.resolve(appRoot, files[virtual("db-schema")].file),
-            ))) &&
+          (auth || findSchema(appRoot) !== undefined)) &&
         !loadEnv(mode, envDir, "DATABASE_URL").DATABASE_URL;
       // Only awaited when there is a database to create, so the hook stays
       // synchronous otherwise.
@@ -334,8 +343,8 @@ export function start(
     },
     configResolved(config) {
       root = config.root;
-      const schema = files[virtual("db-schema")].file;
-      if (auth && !existsSync(path.resolve(root, schema))) {
+      if (auth && findSchema(root) === undefined) {
+        const schema = options.dbSchema ?? DEFAULT_SCHEMAS.join(" or ");
         throw new Error(
           `${PACKAGE}: auth stores its users in the database, but there is no schema at ${schema}. Add one with the Better Auth tables, or turn auth off.`,
         );

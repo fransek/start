@@ -71,8 +71,8 @@ module's localized strings, which calls nothing.
   caller belongs in that module.
 - **`src/components`**: presentational components used by more than one
   module, also created when first needed.
-- **`src/db`**: the table declaration, `schema.ts`, once the app has a
-  database.
+- **`src/db`**: the table declaration, `schema.ts` (or `schema/index.ts`),
+  once the app has a database.
 - The files directly in `src` (`server.ts`, `start.ts`, `router.tsx`) are the
   entry points TanStack Start looks for.
 

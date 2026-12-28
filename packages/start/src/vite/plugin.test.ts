@@ -197,8 +197,36 @@ describe("start", () => {
 
   it("refuses auth without a schema", () => {
     expect(() => setup({ auth: true })).toThrow(
-      /no schema at src\/db\/schema\.ts/,
+      /no schema at src\/db\/schema\.ts or src\/db\/schema\/index\.ts\./,
     );
+    expect(() => setup({ auth: true, dbSchema: "tables.ts" })).toThrow(
+      /no schema at tables\.ts\./,
+    );
+  });
+
+  it.each(["src/db/schema.ts", "src/db/schema/index.ts"])(
+    "finds the schema at %s, with auth on",
+    async (file) => {
+      const schema = path.join(root, file);
+      mkdirSync(path.dirname(schema), { recursive: true });
+      writeFileSync(schema, "export {};");
+      const { resolve } = setup({ auth: true });
+
+      expect(await resolve("virtual:@fransek/start/db-schema")).toEqual({
+        id: schema,
+      });
+    },
+  );
+
+  it("prefers src/db/schema.ts over the directory", async () => {
+    mkdirSync(path.join(root, "src/db/schema"), { recursive: true });
+    writeFileSync(path.join(root, "src/db/schema/index.ts"), "export {};");
+    writeFileSync(path.join(root, "src/db/schema.ts"), "export {};");
+    const { resolve } = setup();
+
+    expect(await resolve("virtual:@fransek/start/db-schema")).toEqual({
+      id: path.join(root, "src/db/schema.ts"),
+    });
   });
 
   it("falls back to the package's strings and an empty schema", async () => {
@@ -370,6 +398,15 @@ describe("start's claimable database", () => {
       `DATABASE_URL=${created.url}`,
     );
     expect(process.env.DATABASE_URL).toBe(created.url);
+  });
+
+  it("creates one when the schema is in a directory", async () => {
+    mkdirSync(path.join(root, "src/db/schema"), { recursive: true });
+    writeFileSync(path.join(root, "src/db/schema/index.ts"), "export {};");
+
+    await serve();
+
+    expect(createClaimableDatabase).toHaveBeenCalledOnce();
   });
 
   it("creates one when auth is on", async () => {

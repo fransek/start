@@ -28,7 +28,7 @@ Add it before `tanstackStart()`. Paths are relative to the Vite root.
 | ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `config`            | `start.config.ts`                                           | The config, built with `defineConfig`. Required.                                              |
 | `translations`      | `start.translations.ts`, or English when it is missing      | The package's own strings, per locale. See [Translations](#translations).                     |
-| `dbSchema`          | `src/db/schema.ts`, or empty when it is missing             | The Drizzle schema module that types and binds [`db`](db.md).                                 |
+| `dbSchema`          | `src/db/schema.ts`, else `src/db/schema/index.ts`, or empty | The Drizzle schema, a file or a directory with an `index.ts`. See [Database](db.md).          |
 | `components`        | `src/start.components.tsx`, or none when it is missing      | Replacements for the package's components. See [Swapping components](#swapping-components).   |
 | `envServer`         | `src/start.env.ts`, or none when it is missing              | The app's own server variables. See [Environment](env.md#your-own-variables).                 |
 | `envClient`         | `src/start.env-client.ts`, or none when it is missing       | The app's own `VITE_` variables. See [Environment](env.md#your-own-variables).                |

@@ -12,8 +12,10 @@ The database is on as soon as something imports `@fransek/start/db`.
 
 1. Install `drizzle-orm`, `pg` and `@vercel/functions` (and `drizzle-kit` as a
    dev dependency, for migrations).
-2. Write the schema in `src/db/schema.ts` (or the file the plugin's `dbSchema`
-   option names), and register it:
+2. Write the schema in `src/db/schema.ts`, or split it over a directory whose
+   `src/db/schema/index.ts` re-exports every table. The plugin finds either
+   (the file wins if both exist); its `dbSchema` option names another file, or
+   a directory with an `index.ts`. Then register it:
 
    ```ts
    // start.config.ts
@@ -25,7 +27,10 @@ The database is on as soon as something imports `@fransek/start/db`.
    }
    ```
 
-3. Point drizzle-kit at the same schema:
+   The import is the same for the file and the directory.
+
+3. Point drizzle-kit at the same schema (`./src/db/schema/index.ts` for a
+   directory):
 
    ```ts
    // drizzle.config.ts

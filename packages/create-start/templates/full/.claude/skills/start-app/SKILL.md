@@ -40,7 +40,7 @@ Related skills:
 | `src/routes/`              | Pages. With more than one locale, they live under `src/routes/$locale/`         |
 | `src/routes/api/$.ts`      | The catch-all that hands `/api/*` to Hono. Never add API routes beside it       |
 | `src/modules/<name>/`      | Feature modules (see `start-module`)                                            |
-| `src/db/schema.ts`         | The Drizzle schema, once the app has a database                                 |
+| `src/db/schema.ts`         | The Drizzle schema (or `src/db/schema/index.ts`), once the app has a database   |
 | `src/styles.css`           | Tailwind and the `@fransek/ui` theme; views use its classes and components      |
 | `src/start.components.tsx` | Replacements for the package's components, if any                               |
 | `src/start.env.ts`         | The app's own server environment variables, if any                              |
