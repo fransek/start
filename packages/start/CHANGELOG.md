@@ -1,5 +1,23 @@
 # @fransek/start
 
+## 0.9.0
+
+### Minor Changes
+
+- [#88](https://github.com/fransek/start/pull/88) [`3135d95`](https://github.com/fransek/start/commit/3135d95b31caca1d87a28573b969f82aa00894c5) Thanks [@fransek](https://github.com/fransek)! - `captureAnonymousEvent(event, properties?)` from `@fransek/start/analytics/anonymous` sends a server event that cannot be tied to a person: a random distinct id per event, no person profile, no location. It stays alive on Vercel until the event is sent, and returns a `Result` that says whether PostHog took it. Leave the route out of the `api_request` log too, with `createAnalyticsMiddleware({ skip })`, or the two can be matched by time.
+
+- [#89](https://github.com/fransek/start/pull/89) [`b5a0d15`](https://github.com/fransek/start/commit/b5a0d15b3eeed361fec8405ebbe707804c59b05c) Thanks [@fransek](https://github.com/fransek)! - Add `deploymentEnv` to `@fransek/start/env`: `"development"` under the dev server, `"preview"` in a build for a Vercel preview and `"production"` in any other build, one run locally included. The Vite plugin fixes it at build, so the server and the browser agree, and dev-only code is left out of a production bundle. `import.meta.env.DEPLOYMENT_ENV` holds the same value, for leaving out a dynamic import's chunk too.
+
+- [#90](https://github.com/fransek/start/pull/90) [`8cef9dc`](https://github.com/fransek/start/commit/8cef9dc8231f4c2a7e56a05baf495f86858719e7) Thanks [@fransek](https://github.com/fransek)! - `fransek-start grant-admin <email>` makes a user an admin, for apps with Better Auth's admin plugin, which has no way to make the first one. `--revoke` takes the role away. An unverified email is refused unless you pass `--allow-unverified`, since anyone can sign up with an address they don't own.
+
+  It loads the app's own Better Auth instance, so it follows the plugin's `adminRoles` and `defaultRole`, and updates the copies of the user that signed-in sessions keep in Redis.
+
+- [#87](https://github.com/fransek/start/pull/87) [`03829a2`](https://github.com/fransek/start/commit/03829a2d69253ffe59a044e40d821e28f116e0fb) Thanks [@fransek](https://github.com/fransek)! - The database schema can live in a directory without any config: the `start()` plugin looks for `src/db/schema.ts`, then `src/db/schema/index.ts`. Point `drizzle.config.ts` at `./src/db/schema/index.ts` when you move it.
+
+### Patch Changes
+
+- [#92](https://github.com/fransek/start/pull/92) [`ee24e49`](https://github.com/fransek/start/commit/ee24e4954152821593e229abba116b4cf4df7ee1) Thanks [@fransek](https://github.com/fransek)! - Adding a Better Auth plugin that gives users required fields, such as `admin()`, no longer breaks the full template's typecheck: the fake user in `src/modules/todos/server/service.test.ts` is now asserted as `SessionUser`. In an existing app, make the same change there.
+
 ## 0.8.0
 
 ### Minor Changes
