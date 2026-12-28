@@ -48,6 +48,19 @@ describe("createRequestContext", () => {
     expect(sessionFromRequest).toHaveBeenCalledTimes(1);
   });
 
+  it("looks a fresh session up once, apart from the cached one", async () => {
+    const ctx = context();
+
+    const fresh = ctx.freshSession();
+    expect(ctx.freshSession()).toBe(fresh);
+    await Promise.all([fresh, ctx.session()]);
+
+    expect(sessionFromRequest).toHaveBeenCalledTimes(2);
+    expect(sessionFromRequest).toHaveBeenCalledWith(expect.any(Request), {
+      fresh: true,
+    });
+  });
+
   it("derives the origin from the forwarded host and proto", () => {
     const ctx = context({
       "x-forwarded-host": "app.example.com",

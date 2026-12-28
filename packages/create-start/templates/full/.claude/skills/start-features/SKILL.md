@@ -110,7 +110,9 @@ Then:
 - On the server, `getUser` (signed-out is `null`) and `requireUser`
   (signed-out is an `AUTH` error) from `@fransek/start/auth/session`. A
   service resolves the actor this way, never from the payload.
-  `getAuthSession` there adds the Better Auth session itself.
+  `getAuthSession` there adds the Better Auth session itself. All three may
+  answer from a cookie up to five minutes old; for admin access and the like,
+  pass `{ fresh: true }`, so a revoked session or role is refused at once.
 - In a component, `useSession()` from `@fransek/start/auth`.
 - Sign in and out with `authClient` from `@fransek/start/auth`, wrapped in
   `processAuthRequest(...)` to get a `Result`, then call the function from

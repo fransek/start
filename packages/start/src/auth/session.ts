@@ -47,15 +47,32 @@ export type AuthSession = {
   session: InferredSession["session"];
 };
 
+/** How `getAuthSession`, `getUser` and `requireUser` read the session. */
+export type SessionReadOptions = {
+  /**
+   * Read the session store rather than trust Better Auth's cookie cache, which
+   * goes on vouching for a revoked session, or a role since taken away, for up
+   * to `SESSION_COOKIE_CACHE_SECONDS`. Costs a lookup per request that asks,
+   * so it is for what must not outlive a revocation, such as admin access.
+   */
+  fresh?: boolean;
+};
+
 /**
  * The session behind a request's cookies, or `null` for a signed-out visitor.
  *
- * Derives the request context's `session`; read it through `getAuthSession`
- * or `getUser`.
+ * Derives the request context's `session` and, with `fresh`, its
+ * `freshSession`; read them through `getAuthSession` or `getUser`.
  */
-export async function sessionFromRequest(request: Request) {
+export async function sessionFromRequest(
+  request: Request,
+  { fresh = false }: SessionReadOptions = {},
+) {
   const [error, session] = await ResultAsync.from(
-    auth.api.getSession({ headers: request.headers }),
+    auth.api.getSession({
+      headers: request.headers,
+      query: { disableCookieCache: fresh },
+    }),
     // A lookup that throws is the session store failing, not a caller without
     // one — a 401 here would tell a signed-in user to sign in again.
     (e) =>
@@ -71,9 +88,11 @@ export async function sessionFromRequest(request: Request) {
  * The current request's user and Better Auth session, or `null`, for what
  * `getUser` leaves out: the session's own fields, such as when it expires or
  * whom an admin is impersonating. Server-only; the lookup is the one
- * `getUser` shares.
+ * `getUser` shares, and `fresh` works as it does there.
  */
-export async function getAuthSession() {
+export async function getAuthSession({
+  fresh = false,
+}: SessionReadOptions = {}) {
   const context = getRequestContext();
   if (!context) {
     return Result.err(
@@ -86,7 +105,7 @@ export async function getAuthSession() {
       ),
     );
   }
-  return await context.session();
+  return await (fresh ? context.freshSession() : context.session());
 }
 
 /**
@@ -99,10 +118,12 @@ export async function getAuthSession() {
  * an expected caller for anything readable. Use `requireUser` where it is not.
  *
  * The lookup is the request context's, so it runs once however many loaders
- * and services ask during one request.
+ * and services ask during one request. It may be answered from the cookie
+ * cache; `getUser({ fresh: true })` reads the session store instead, also once
+ * per request.
  */
-export async function getUser() {
-  const [error, session] = await getAuthSession();
+export async function getUser(options?: SessionReadOptions) {
+  const [error, session] = await getAuthSession(options);
   if (error) return Result.err(error);
   return Result.ok(session?.user ?? null);
 }
@@ -110,9 +131,13 @@ export async function getUser() {
 /**
  * `getUser`, but a request without a session is an `AUTH` failure — a 401 once
  * the controller serializes it, and the error a loader hands its module.
+ *
+ * @example
+ * // Admin access must end when the role is taken away, not minutes later.
+ * const [error, user] = await requireUser({ fresh: true });
  */
-export async function requireUser() {
-  const [error, user] = await getUser();
+export async function requireUser(options?: SessionReadOptions) {
+  const [error, user] = await getUser(options);
   if (error) return Result.err(error);
   if (!user) {
     return Result.err(
