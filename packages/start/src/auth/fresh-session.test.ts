@@ -8,9 +8,9 @@ import { getAuthSession, getUser, requireUser } from "./session";
 // A real Better Auth on an in-memory store, since what is under test is which
 // of its two answers, the cookie's or the store's, a read gets.
 const { store, holder } = vi.hoisted(() => {
-  const store: Record<string, Array<Record<string, unknown>>> = {};
-  const holder: { auth?: unknown } = {};
-  return { store, holder };
+  const tables: Record<string, Array<Record<string, unknown>>> = {};
+  const instance: { auth?: unknown } = {};
+  return { store: tables, holder: instance };
 });
 
 vi.mock("../request/context", () => ({ getRequestContext: vi.fn() }));
