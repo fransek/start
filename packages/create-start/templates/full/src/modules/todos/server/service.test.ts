@@ -1,3 +1,4 @@
+import type { SessionUser } from "@fransek/start/auth/session";
 import { getUser, requireUser } from "@fransek/start/auth/session";
 import { AppError } from "@fransek/start/error";
 import { Result } from "evercatch";
@@ -22,12 +23,14 @@ vi.mock("@fransek/start/auth/session", () => ({
   requireUser: vi.fn(),
 }));
 
+// Asserted, since an auth plugin can add required fields to the user (the admin
+// plugin's `banned`, say) that the service does not read.
 const viewer = {
   id: "user-1",
   name: "Ada",
   email: "ada@example.com",
   image: null,
-};
+} as SessionUser;
 
 const todo = { id: 1, title: "Hello", completed: false };
 
