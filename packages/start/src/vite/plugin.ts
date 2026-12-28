@@ -62,6 +62,21 @@ export interface StartPluginOptions {
    * or `createAuthClient()` when that file does not exist.
    */
   authClient?: string;
+  /**
+   * The application's own server variables: a module exporting
+   * `serverEnvSchema`, a Zod object. They are validated with the package's
+   * and read from `serverEnv` in `@fransek/start/env/server`. Default:
+   * `src/start.env.ts`, or none when that file does not exist.
+   */
+  envServer?: string;
+  /**
+   * The application's own `VITE_` variables: a module exporting
+   * `clientEnvSchema`, a Zod object. They are validated with the package's
+   * and read from `clientEnv` in `@fransek/start/env`. Apart from the server's,
+   * since the browser loads this one. Default: `src/start.env-client.ts`, or
+   * none when that file does not exist.
+   */
+  envClient?: string;
 }
 
 /** What the plugin tells other tools, through its `api`. */
@@ -73,6 +88,12 @@ export interface StartPluginApi {
    * environment the way the built server will.
    */
   features: () => { auth: boolean; analytics: boolean };
+  /**
+   * The absolute paths of the files that declare the application's own
+   * environment variables, or `undefined` for one it does not have. For
+   * `fransek-start check-env` too.
+   */
+  envFiles: () => { server?: string; client?: string };
 }
 
 const PACKAGE = "@fransek/start";
@@ -132,10 +153,9 @@ function isInstalled(dependency: string, appRoot: string) {
 
 /**
  * Connects the package to the application: its config, translations,
- * database schema and replacement components, each read by the package
- * through a virtual module that this resolves, and the optional features it
- * turned on. A feature left off
- * is replaced by a stand-in that imports nothing, so its dependencies need
+ * database schema, environment variables and replacement components, each read
+ * by the package through a virtual module that this resolves, and the optional
+ * features it turned on. A feature left off is replaced by a stand-in that imports nothing, so its dependencies need
  * not be installed and never reach a bundle. Paths are relative to the Vite
  * root.
  *
@@ -178,10 +198,31 @@ export function start(
         ? undefined
         : `import { createAuthClient } from "${PACKAGE}/auth/create-client";\nexport const authClient = createAuthClient();`,
     },
+    [virtual("env")]: {
+      file: options.envServer ?? "src/start.env.ts",
+      fallback: options.envServer
+        ? undefined
+        : "export const serverEnvSchema = undefined;",
+    },
+    [virtual("env-client")]: {
+      file: options.envClient ?? "src/start.env-client.ts",
+      fallback: options.envClient
+        ? undefined
+        : "export const clientEnvSchema = undefined;",
+    },
     [virtual("components")]: {
       file: options.components ?? "src/start.components.tsx",
       fallback: options.components ? undefined : "export default {};",
     },
+  };
+
+  /** Where a file is, or `undefined` when its fallback stands in for it. */
+  const locate = (id: string) => {
+    const { file, fallback } = files[id];
+    const absolute = path.resolve(root, file);
+    return fallback !== undefined && !existsSync(absolute)
+      ? undefined
+      : absolute;
   };
 
   const generate = (): Record<string, string> => ({
@@ -211,6 +252,10 @@ export function start(
     enforce: "pre",
     api: {
       features: () => ({ auth, analytics }),
+      envFiles: () => ({
+        server: locate(virtual("env")),
+        client: locate(virtual("env-client")),
+      }),
     },
     config(config, { command, mode }) {
       const appRoot = path.resolve(config.root ?? process.cwd());
@@ -278,10 +323,8 @@ export function start(
     resolveId(id) {
       if (Object.hasOwn(generated, id)) return loaded(id);
       if (!Object.hasOwn(files, id)) return null;
-      const { file, fallback } = files[id];
-      const absolute = path.resolve(root, file);
-      if (fallback !== undefined && !existsSync(absolute)) return loaded(id);
-      return this.resolve(absolute);
+      const file = locate(id);
+      return file === undefined ? loaded(id) : this.resolve(file);
     },
     load(id) {
       if (!id.startsWith("\0")) return null;

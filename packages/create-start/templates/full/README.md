@@ -163,9 +163,10 @@ and writes its output format, so there is no adapter to configure.
 
 `vercel.json` builds with `pnpm env:check && pnpm db:migrate && pnpm build`:
 
-1. **Check the environment.** `env:check` validates the server's variables
-   the way the server does when it starts, under production rules, which
-   previews run with too. A missing or malformed variable fails the deploy
+1. **Check the environment.** `env:check` validates the package's
+   variables and the app's own (`src/start.env.ts` and
+   `src/start.env-client.ts`, if it has them) the way the server does when it
+   starts, under production rules, which previews run with too. A missing or malformed variable fails the deploy
    with every problem listed, instead of failing every request once it is
    live, so a variable scoped to Production only fails preview builds.
 2. **Migrate.** `db:migrate` applies the migrations in `drizzle/` to that

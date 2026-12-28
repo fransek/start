@@ -2,8 +2,8 @@
 
 `@fransek/start/env`
 
-The environment variables the package reads, parsed with Zod when first
-imported. A bad environment fails with one error that lists every missing or
+The environment variables the package reads, and [the application's
+own](#your-own-variables), parsed with Zod when first imported. A bad environment fails with one error that lists every missing or
 malformed variable, rather than the first one hit at runtime.
 
 ## Variables
@@ -42,7 +42,7 @@ if (serverEnv.RESEND_API_KEY) { ... }
 (`enabledFeatures`, see [App and config](app.md#enabled-features)) and against
 `NODE_ENV`. In client code `process.env` is empty, so never import it there.
 
-`parseServerEnv(source, features?)` parses another source the same way, for
+`parseServerEnv(source, features?, schema?)` parses another source the same way, for
 tests:
 
 ```ts
@@ -58,10 +58,11 @@ fransek-start check-env
 ```
 
 The package's command line validates the environment it runs in the way the
-built server will when it starts: under production rules, against the
-features the app's Vite config turns on. It resolves `vite.config.ts` for
-those, so run it from the app's root, with the `start()` plugin in its
-config. It exits non-zero with every problem listed, so a deploy that runs it
+built app will when it starts: under production rules, against the features
+the app's Vite config turns on and [the app's own
+variables](#your-own-variables), the server's and the browser's. It resolves
+`vite.config.ts` for those, so run it from the app's root, with the `start()`
+plugin in its config. It exits non-zero with every problem listed, so a deploy that runs it
 first fails on a missing or malformed variable instead of serving every
 request an error. The templates run it as `pnpm env:check`, first in the
 build command in `vercel.json`.
@@ -79,21 +80,72 @@ built, so changing one means rebuilding.
 
 ## Your own variables
 
-`parseEnv(schema, source)` and `optional(schema)` (from `@fransek/start/env`)
-are the helpers both are built from, for an application's own variables:
+An application declares its own variables in two files, each exporting a Zod
+object. Both are optional.
 
 ```ts
-import { optional, parseEnv } from "@fransek/start/env";
+// src/start.env.ts (server-only)
 import z from "zod";
 
-export const appEnv = parseEnv(
-  z.object({
-    STRIPE_SECRET_KEY: z.string(),
-    SLACK_WEBHOOK_URL: optional(z.url()),
-  }),
-  process.env,
-);
+export const serverEnvSchema = z.object({
+  STRIPE_SECRET_KEY: z.string(),
+  SLACK_WEBHOOK_URL: z.url().optional(),
+});
 ```
 
-`optional` treats a blank value as unset; `parseEnv` throws one error listing
-every problem.
+```ts
+// src/start.env-client.ts (loaded by the browser)
+import z from "zod";
+
+export const clientEnvSchema = z.object({
+  VITE_CONTACT_EMAIL: z.email(),
+});
+```
+
+Register them, beside the rest of [`Register`](app.md#register), so their
+values are typed:
+
+```ts
+declare module "@fransek/start/app/register" {
+  interface Register {
+    serverEnv: typeof import("./src/start.env").serverEnvSchema;
+    clientEnv: typeof import("./src/start.env-client").clientEnvSchema;
+  }
+}
+```
+
+Then read them where the package's own are read:
+
+```ts
+import { clientEnv } from "@fransek/start/env";
+import { serverEnv } from "@fransek/start/env/server";
+
+serverEnv.STRIPE_SECRET_KEY; // string
+clientEnv.VITE_CONTACT_EMAIL; // string
+```
+
+They are validated together with the package's, so one error lists every
+problem, and `fransek-start check-env` checks both files before a deploy.
+
+- Two files, because the browser loads the client one: a server variable
+  declared there would put its name in the bundle. Vite exposes only `VITE_`
+  variables to the browser, so any other name in it is always missing.
+- A blank variable counts as unset, so plain Zod is enough: `z.string()`
+  refuses a blank value, and `.optional()` accepts one.
+- A variable required only in production can say so:
+  `process.env.NODE_ENV === "production" ? z.string() : z.string().optional()`
+  in the server file, and `import.meta.env.PROD` in the client one.
+- Declaring one of the package's variables again can make it required, but
+  not change its value or type: the package reads it too.
+- `check-env` loads the files outside the app's Vite plugins. Keep them to
+  Zod and plain modules, and import nothing from `@fransek/start/env`, which
+  reads them.
+- Commit both files: they hold no values. A `.gitignore` pattern such as
+  `*.env*` matches them too, and a deploy without them checks nothing of the
+  app's. The templates' `.gitignore` leaves them alone.
+- The `envServer` and `envClient` options of the
+  [Vite plugin](app.md#the-vite-plugin) name other paths.
+
+`parseEnv(schema, source)` and `optional(schema)` (from `@fransek/start/env`)
+parse any other source, such as a script's: `parseEnv` throws one error
+listing every problem, and `optional` treats a blank value as unset.
