@@ -25,15 +25,6 @@ interface ControlProps {
   readOnly?: boolean;
 }
 
-export interface UseFormControlOptions {
-  /**
-   * Marks the field as blurred only once React has rendered the event's other
-   * updates. For a control that also changes its value on blur: the field
-   * would otherwise write back the value from before that change.
-   */
-  deferBlur?: boolean;
-}
-
 /**
  * What the package's form components are built on: splits a component's props
  * into the options of `@fransek/form`'s `useField` and the control's own, and
@@ -51,7 +42,6 @@ export interface UseFormControlOptions {
  */
 export function useFormControl<TValue, TProps extends object>(
   props: TProps & UseFieldOptions<TValue> & ControlProps,
-  { deferBlur = false }: UseFormControlOptions = {},
 ) {
   const {
     state,
@@ -95,8 +85,7 @@ export function useFormControl<TValue, TProps extends object>(
         // Blurs bubble, so a control made of several elements reports one for
         // every move between them; the field is left once focus leaves it all.
         if (!event.currentTarget.contains(event.relatedTarget)) {
-          if (deferBlur) queueMicrotask(field.handleBlur);
-          else field.handleBlur();
+          field.handleBlur();
         }
         onBlur?.(event as never);
       },
