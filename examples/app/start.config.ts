@@ -20,5 +20,7 @@ declare module "@fransek/start/app/register" {
     dbSchema: typeof import("./src/db/schema");
     auth: typeof import("./src/start.auth").auth;
     authClient: typeof import("./src/start.auth-client").authClient;
+    serverEnv: typeof import("./src/start.env").serverEnvSchema;
+    clientEnv: typeof import("./src/start.env-client").clientEnvSchema;
   }
 }

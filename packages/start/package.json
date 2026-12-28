@@ -109,6 +109,10 @@
       "types": "./dist/seo/index.d.ts",
       "default": "./dist/seo/index.js"
     },
+    "./server": {
+      "types": "./dist/server/index.d.ts",
+      "default": "./dist/server/index.js"
+    },
     "./theme": {
       "types": "./dist/theme/index.d.ts",
       "default": "./dist/theme/index.js"

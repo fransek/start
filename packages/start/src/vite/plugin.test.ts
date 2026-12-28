@@ -253,6 +253,39 @@ describe("start", () => {
     });
   });
 
+  it("declares no variables of the application's without its files", async () => {
+    const { load, api } = setup();
+
+    expect(await load("virtual:@fransek/start/env")).toBe(
+      "export const serverEnvSchema = undefined;",
+    );
+    expect(await load("virtual:@fransek/start/env-client")).toBe(
+      "export const clientEnvSchema = undefined;",
+    );
+    expect(api.envFiles()).toEqual({ server: undefined, client: undefined });
+  });
+
+  it("resolves the application's environment files where they exist", async () => {
+    mkdirSync(path.join(root, "src"));
+    const server = path.join(root, "src/start.env.ts");
+    const client = path.join(root, "src/start.env-client.ts");
+    writeFileSync(server, "");
+    writeFileSync(client, "");
+    const { resolve, api } = setup();
+
+    expect(await resolve("virtual:@fransek/start/env")).toEqual({ id: server });
+    expect(await resolve("virtual:@fransek/start/env-client")).toEqual({
+      id: client,
+    });
+    expect(api.envFiles()).toEqual({ server, client });
+  });
+
+  it("tells other tools about an environment file named explicitly", () => {
+    const { api } = setup({ envServer: "env.ts" });
+
+    expect(api.envFiles().server).toBe(path.join(root, "env.ts"));
+  });
+
   it("ignores every other module", async () => {
     const { resolve } = setup();
 

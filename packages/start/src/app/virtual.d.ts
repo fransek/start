@@ -38,3 +38,9 @@ declare module "virtual:@fransek/start/auth" {
 declare module "virtual:@fransek/start/auth-client" {
   export const authClient: unknown;
 }
+declare module "virtual:@fransek/start/env" {
+  export const serverEnvSchema: unknown;
+}
+declare module "virtual:@fransek/start/env-client" {
+  export const clientEnvSchema: unknown;
+}

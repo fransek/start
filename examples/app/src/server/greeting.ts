@@ -1,5 +1,6 @@
 import { response } from "@fransek/start/api/response";
 import { validatePayload } from "@fransek/start/api/validation";
+import { serverEnv } from "@fransek/start/env/server";
 import { AppError } from "@fransek/start/error";
 import { Result } from "evercatch";
 import { Hono } from "hono";
@@ -16,7 +17,7 @@ function greet(name: string): Result<{ greeting: string }, AppError> {
       }),
     );
   }
-  return Result.ok({ greeting: `Hello, ${name}!` });
+  return Result.ok({ greeting: `${serverEnv.GREETING ?? "Hello"}, ${name}!` });
 }
 
 export const greetingController = new Hono().get(

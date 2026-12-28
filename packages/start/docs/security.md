@@ -8,21 +8,8 @@ on how often a client can call the API.
 
 ## Setup
 
-Wrap every response in the server entry, with the nonce the request context
-made, and give the router the same nonce:
-
-```ts
-// src/server.ts
-import { withSecurityHeaders } from "@fransek/start/security/headers";
-
-export default createServerEntry({
-  async fetch(request) {
-    const context = createRequestContext(request, { fetchApi });
-    const response = await handler.fetch(request, { context });
-    return withSecurityHeaders(response, context.nonce);
-  },
-});
-```
+`createStartEntry` in `src/server.ts` adds the headers to every response (see
+[Server entry](server.md)). Give the router the nonce it puts in the policy:
 
 ```ts
 // src/router.tsx
@@ -30,8 +17,6 @@ import { getNonce } from "@fransek/start/security/document-nonce";
 
 createRouter({ routeTree, ssr: { nonce: getNonce() } });
 ```
-
-See [Request](request.md) for the rest of the server entry.
 
 ## What is sent
 

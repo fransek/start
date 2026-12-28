@@ -1,4 +1,5 @@
 import type { Hono } from "hono";
+import type z from "zod";
 import type { StartAuth } from "../auth/create";
 import type { StartAuthClient } from "../auth/create-client";
 import type { AppConfig } from "../config/config";
@@ -15,6 +16,8 @@ import type { AppConfig } from "../config/config";
  *     dbSchema: typeof import("./src/db/schema");
  *     auth: typeof import("./src/start.auth").auth;
  *     authClient: typeof import("./src/start.auth-client").authClient;
+ *     serverEnv: typeof import("./src/start.env").serverEnvSchema;
+ *     clientEnv: typeof import("./src/start.env-client").clientEnvSchema;
  *   }
  * }
  *
@@ -46,3 +49,9 @@ export type RegisteredAuth = Registered<"auth", StartAuth>;
 
 /** The application's Better Auth browser client, from `src/start.auth-client.ts`. */
 export type RegisteredAuthClient = Registered<"authClient", StartAuthClient>;
+
+/** The schema of the application's own server variables, from `src/start.env.ts`. */
+export type RegisteredServerEnv = Registered<"serverEnv", z.ZodType<{}>>;
+
+/** The schema of the application's own `VITE_` variables, from `src/start.env-client.ts`. */
+export type RegisteredClientEnv = Registered<"clientEnv", z.ZodType<{}>>;
