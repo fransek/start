@@ -10,6 +10,9 @@ logs
 
 # Environment
 *.env*
+# The schemas of an app's variables, not their values.
+!start.env.ts
+!start.env-client.ts
 !packages/create-start/templates/*/.env.example
 
 # Misc

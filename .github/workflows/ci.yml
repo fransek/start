@@ -95,6 +95,9 @@ jobs:
       - name: Check tree-shaking
         run: pnpm --filter example-app check:tree-shaking
 
+      - name: Check environment validation
+        run: pnpm --filter example-app check:env
+
       - name: Install Chromium
         run: pnpm --filter example-app exec playwright install --with-deps chromium
 

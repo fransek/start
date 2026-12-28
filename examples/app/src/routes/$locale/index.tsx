@@ -1,6 +1,7 @@
 import { resultOf } from "@fransek/start/api/communication";
 import { toLoaderResult, useData } from "@fransek/start/api/loader-data";
 import { api } from "@fransek/start/api/rpc";
+import { clientEnv } from "@fransek/start/env";
 import { seo } from "@fransek/start/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import z from "zod";
@@ -40,6 +41,11 @@ function Home() {
         Try <a href="?name=Ada">?name=Ada</a> or{" "}
         <a href="?name=error">?name=error</a>.
       </p>
+      {clientEnv.VITE_CONTACT_EMAIL && (
+        <p>
+          <a href={`mailto:${clientEnv.VITE_CONTACT_EMAIL}`}>Contact</a>
+        </p>
+      )}
     </>
   );
 }

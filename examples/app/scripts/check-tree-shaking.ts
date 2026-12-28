@@ -208,6 +208,10 @@ if (!maps.length) {
   const reached = SERVER_ONLY.filter((name) =>
     sources.some((source) => source.includes(`/node_modules/${name}/`)),
   );
+  // The app's own server variables: their names stay out of the browser too.
+  if (sources.some((source) => source.endsWith("/src/start.env.ts"))) {
+    reached.push("src/start.env.ts");
+  }
   if (reached.length) {
     failed = true;
     console.error(`✗ example client build\n  reaches: ${reached.join(", ")}`);
