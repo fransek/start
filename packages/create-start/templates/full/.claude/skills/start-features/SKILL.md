@@ -130,6 +130,10 @@ Then:
   (`@fransek/start/auth/create-client`) from `src/start.auth-client.ts`,
   register both as `auth` and `authClient` in `Register`, and add the
   plugin's tables and fields to `src/db/schema.ts`.
+- With the admin plugin, make the first admin with
+  `pnpm exec fransek-start grant-admin <email>`; `--revoke` undoes it. It works
+  on the database in `DATABASE_URL`, so ask before running it on a deployed
+  app's.
 - A page that needs a session redirects in `beforeLoad` when
   `await getSession()` is `null`.
 

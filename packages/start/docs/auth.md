@@ -220,6 +220,33 @@ if (error) return Result.err(error);
 
 For pages, see [Pages for a role](#pages-for-a-role).
 
+### The first admin
+
+The admin plugin lets only an admin change roles, so the first one is made
+from the command line, in the app's root:
+
+```bash
+pnpm exec fransek-start grant-admin ada@example.com
+```
+
+`--revoke` takes the role away again. An unverified email is refused, since
+anyone can sign up with an address they don't own; pass `--allow-unverified`
+if you know the account is theirs, as in development without email.
+
+- It works on the database in `DATABASE_URL`, from the shell or else the app's
+  `.env` files as development reads them, and prints which one that was. For a
+  deployed app, set that app's `DATABASE_URL`, and its [Redis](redis.md)
+  variables if it has them, in the shell: without those, users who are signed
+  in keep the old role until they sign in again.
+- With Redis it updates the user's signed-in sessions as well, so the [role
+  guards](#roles) follow on the next request. Other reads can lag by [five
+  minutes](#on-the-server).
+- It adds the first of the plugin's `adminRoles` (`admin` by default) to the
+  roles the user has. `--revoke` removes all of `adminRoles`, and a user with
+  no role left gets the plugin's `defaultRole`.
+- It loads `src/start.auth.ts` and what that imports with the `start()` plugin
+  but none of the app's other Vite plugins.
+
 ## In components
 
 ```tsx

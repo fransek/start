@@ -71,6 +71,19 @@ jobs:
   build:
     name: Build package and example app
     runs-on: ubuntu-latest
+    services:
+      # For the grant-admin check.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -97,6 +110,11 @@ jobs:
 
       - name: Check environment validation
         run: pnpm --filter example-app check:env
+
+      - name: Check granting the admin role
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: pnpm --filter example-app check:grant-admin
 
       - name: Install Chromium
         run: pnpm --filter example-app exec playwright install --with-deps chromium
