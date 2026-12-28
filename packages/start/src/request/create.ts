@@ -42,5 +42,6 @@ export function createRequestContext(
     // An unreadable cookie is reported once, not on every capture that asks.
     distinctId: once(() => distinctIdFromRequest(request)),
     session: once(() => sessionFromRequest(request)),
+    freshSession: once(() => sessionFromRequest(request, { fresh: true })),
   };
 }

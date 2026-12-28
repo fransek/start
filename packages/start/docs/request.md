@@ -29,7 +29,8 @@ to TanStack Start; see [Server entry](server.md).
 | `origin()`        | The origin the browser requested                               | `getOrigin` ([SEO](seo.md))                                      |
 | `clientAddress()` | The visitor's address, or `undefined` when none can be trusted | `getClientAddress` ([Security](security.md#the-clients-address)) |
 | `distinctId()`    | The visitor's PostHog id, or `undefined`                       | `getDistinctId` ([Analytics](analytics.md))                      |
-| `user()`          | The signed-in user, or `null`, as a `Result`                   | `getUser` / `requireUser` ([Auth](auth.md))                      |
+| `session()`       | The signed-in user and session, or `null`, as a `Result`       | `getUser` / `requireUser` / `getAuthSession` ([Auth](auth.md))   |
+| `freshSession()`  | The same, read past the cookie cache                           | the same three, with `{ fresh: true }`                           |
 
 The derived values are functions rather than getters, because TanStack copies
 the context with `Object.keys` and would run every getter up front. Each one is
@@ -57,10 +58,10 @@ import { Result } from "evercatch";
 
 vi.spyOn(context, "getRequestContext").mockReturnValue(
   fakeRequestContext({
-    user: () =>
-      Promise.resolve(
-        Result.ok({ id: "1", name: "Ada", email: "ada@example.com" }),
-      ),
+    session: () => Promise.resolve(Result.ok({ user, session })),
   }),
 );
 ```
+
+A `session` override answers `{ fresh: true }` reads too, unless
+`freshSession` is overridden as well.

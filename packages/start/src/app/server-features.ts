@@ -1,6 +1,6 @@
 import type { Result } from "evercatch";
 import * as features from "virtual:@fransek/start/server-features";
-import type { AuthSession } from "../auth/session";
+import type { AuthSession, SessionReadOptions } from "../auth/session";
 import type { AppError } from "../error/error";
 
 // The server half of `app/features`, apart so the browser never loads it.
@@ -13,4 +13,5 @@ export const distinctIdFromRequest = features.distinctIdFromRequest as (
 /** `sessionFromRequest` from `auth/session`, or no session without auth. */
 export const sessionFromRequest = features.sessionFromRequest as (
   request: Request,
+  options?: SessionReadOptions,
 ) => Promise<Result<AuthSession | null, AppError>>;

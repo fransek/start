@@ -35,6 +35,8 @@ export type RequestContext = {
   distinctId: () => string | undefined;
   /** Read through `getAuthSession`, `getUser` or `requireUser`; see `sessionFromRequest`. */
   session: () => ResultAsync<AuthSession | null, AppError>;
+  /** `session`, past the cookie cache; read through the same three with `{ fresh: true }`. */
+  freshSession: () => ResultAsync<AuthSession | null, AppError>;
 };
 
 declare module "@tanstack/react-router" {

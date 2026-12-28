@@ -154,6 +154,35 @@ export async function getTodos() {
   session's own fields: when it expires, or the admin plugin's
   `impersonatedBy`. Same lookup as `getUser`.
 
+All three may answer from Better Auth's cookie cache, so a session revoked
+elsewhere, or a role taken away, can keep working for up to five minutes. That
+is fine for most pages. Where it is not, such as admin access, pass
+`{ fresh: true }` to read the session store instead:
+
+```ts
+import { requireUser } from "@fransek/start/auth/session";
+import { AppError } from "@fransek/start/error";
+import { Result } from "evercatch";
+
+export async function requireAdmin() {
+  const [error, user] = await requireUser({ fresh: true });
+  if (error) return Result.err(error);
+  if (user.role !== "admin") {
+    return Result.err(new AppError("Not an admin", AppError.Type.FORBIDDEN));
+  }
+  return Result.ok(user);
+}
+```
+
+- It costs a lookup in the session store, once per request however many
+  services ask, so leave it off where a few minutes' lag does no harm.
+- It works the same in the API's in-process calls during server rendering,
+  which read the page request's session.
+- With [Redis](redis.md) configured, the session store is Redis, which holds a
+  copy of the user. Better Auth updates that copy when it makes the change
+  (`auth.api.setRole`, say). A role edited directly in the database is not
+  seen until Better Auth next updates it, or the user signs in again.
+
 `auth` (from `@fransek/start/auth/instance`) is the application's Better Auth
 instance itself, for `auth.handler` and `auth.api`; see
 [Plugins and options](#plugins-and-options). `authFeatures` (from
@@ -280,11 +309,11 @@ The full `create-start` template does all of this for its account page.
 
 ## Behaviour worth knowing
 
-| Constant                              | Value  | What it limits                                                                                                                              |
-| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RESET_TOKEN_TTL_SECONDS`             | 1 hour | How long a password-reset link works. The email quotes it.                                                                                  |
-| `VERIFICATION_EMAIL_INTERVAL_SECONDS` | 60 s   | The shortest gap between two verification emails to one address.                                                                            |
-| `SESSION_COOKIE_CACHE_SECONDS`        | 5 min  | How long a session is trusted from the signed cookie, and so how long a session revoked elsewhere keeps working on a device that cached it. |
+| Constant                              | Value  | What it limits                                                                                                                                                                            |
+| ------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESET_TOKEN_TTL_SECONDS`             | 1 hour | How long a password-reset link works. The email quotes it.                                                                                                                                |
+| `VERIFICATION_EMAIL_INTERVAL_SECONDS` | 60 s   | The shortest gap between two verification emails to one address.                                                                                                                          |
+| `SESSION_COOKIE_CACHE_SECONDS`        | 5 min  | How long a session is trusted from the signed cookie, and so how long a session revoked elsewhere keeps working on a device that cached it. `{ fresh: true }` [skips it](#on-the-server). |
 
 - Signing up with an address that already has an account answers as if it
   worked, and mails the owner instead, so the form cannot reveal who has an
