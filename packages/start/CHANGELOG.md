@@ -1,5 +1,82 @@
 # @fransek/start
 
+## 0.8.0
+
+### Minor Changes
+
+- [#76](https://github.com/fransek/start/pull/76) [`c7cda9e`](https://github.com/fransek/start/commit/c7cda9e249f0d20874f777dd4c3c6b3263ceaf99) Thanks [@fransek](https://github.com/fransek)! - `createAnalyticsMiddleware({ skip })` from `@fransek/start/analytics/middleware` leaves the requests `skip` matches out of the `api_request` log, without moving the route ahead of CORS, CSRF and the body limit. `analyticsMiddleware` is unchanged.
+
+  evercatch 0.15 is now supported beside 0.14, and scaffolded apps start on it.
+
+  The templates render the page in one stacking context, so a dialog covers the sticky header without a z-index of its own. Their Dependabot config keeps `@tanstack/*` and `@fransek/*` out of the routine groups, which being listed first did not guarantee.
+
+- [#86](https://github.com/fransek/start/pull/86) [`356f938`](https://github.com/fransek/start/commit/356f938ec15a8314944ee8878a8198ec7be867b5) Thanks [@fransek](https://github.com/fransek)! - An app can declare its own environment variables: server ones in `src/start.env.ts` (`serverEnvSchema`) and `VITE_` ones in `src/start.env-client.ts` (`clientEnvSchema`), each a Zod object. They are validated together with the package's, read from the same `serverEnv` and `clientEnv`, and typed once registered as `serverEnv` and `clientEnv` in `Register`. The Vite plugin's `envServer` and `envClient` options name other paths.
+
+  `fransek-start check-env` validates both files too, so a deploy that misses one of the app's variables fails with every problem listed.
+
+  A blank required variable is now reported as missing.
+
+- [#80](https://github.com/fransek/start/pull/80) [`3bdbaf6`](https://github.com/fransek/start/commit/3bdbaf681b133e6473d23000facf112cccae9aec) Thanks [@fransek](https://github.com/fransek)! - Require `@fransek/form` 0.13.1, where changing a field and blurring it in one event keeps the change. Before, the blur wrote back the old value.
+
+  **Breaking:** `useFormControl` no longer takes a second argument, and `UseFormControlOptions` is gone. Its one option, `deferBlur`, only worked around that bug: remove it from your calls.
+
+- [#82](https://github.com/fransek/start/pull/82) [`bffcb1e`](https://github.com/fransek/start/commit/bffcb1ed651e318c922f582222afe63f1aafa37b) Thanks [@fransek](https://github.com/fransek)! - `requireUser({ fresh: true })`, and the same on `getUser` and `getAuthSession`, reads the session store instead of Better Auth's cookie cache, so a revoked session or role is refused on the next request rather than up to five minutes later. Use it for admin access and the like; it costs one session lookup per request.
+
+- [#78](https://github.com/fransek/start/pull/78) [`92f742a`](https://github.com/fransek/start/commit/92f742abc0b07845c68a5080c618794db19bfe8e) Thanks [@fransek](https://github.com/fransek)! - Add `rateLimit({ name, limit, window, key? })` (`@fransek/start/security/rate-limit`), Hono middleware that answers a client over its limit with a `RATE_LIMITED` error and a `Retry-After` header. It counts by client address unless `key` says otherwise, in Redis when it is configured and in memory per instance otherwise. `createRateLimiter` in the same file is the counter on its own, for services and for giving a slot back when the work fails, and `getClientAddress` (`@fransek/start/security/client-address`) is the address it counts by.
+
+  The full template limits its API to 300 requests a minute per address, apart from the health check and Better Auth's endpoints.
+
+  The docs and agent skills now list the email and Redis packages among what auth needs installed.
+
+- [#85](https://github.com/fransek/start/pull/85) [`00b1d3f`](https://github.com/fransek/start/commit/00b1d3f6de1272a16b6a90fb5607d4a27730718a) Thanks [@fransek](https://github.com/fransek)! - Add role guards, for one role or a list of which any one is enough, typed from the roles the registered `auth` defines:
+
+  - `roleGuard("admin")` (`@fransek/start/auth/role-guard`) is Hono middleware that answers 401 signed out and 403 without the role, with `Cache-Control: private, no-store`.
+  - `requireRole("admin")` (`@fransek/start/auth/session`) is the same check for services. Both read a fresh session, so a role taken away stops working on the next request.
+  - `requireSignedIn(options, { signIn, role: "admin" })` opens a page only to users with the role. Others get the not-found page, or what `forbidden` returns.
+  - `hasRole(user, "admin")` (`@fransek/start/auth`) checks a user you already have.
+
+- [#81](https://github.com/fransek/start/pull/81) [`33a61cc`](https://github.com/fransek/start/commit/33a61cc0da30d7506f5f306db5294da43bf6109c) Thanks [@fransek](https://github.com/fransek)! - Add `runQueryRow(description, query, { context, notFound })` to `@fransek/start/db`, for a query about a single row, such as an insert or a write by id with `.returning()`. It returns the row rather than an array, and turns no row into an error: `NOT_FOUND` with `notFound` as its internal message, or `DATABASE` when `notFound` is left out. The full template's todos use it.
+
+  **Breaking:** `runQuery` takes its context in an options object, like `runQueryRow`.
+
+  ### Migrating
+  1. Wrap the third argument of each `runQuery` call that passes one:
+
+     ```diff
+      runQuery(
+        "Getting todos",
+        db.query.todos.findMany({ where: eq(todos.userId, userId) }),
+     -  { userId },
+     +  { context: { userId } },
+      );
+     ```
+
+     The type checker flags an object literal that is not wrapped. Look for a context passed as a variable yourself, since one typed as `object` still compiles and would be dropped from the logs.
+
+  2. Optionally, replace a `runQuery` whose caller reads `rows.at(0)` and builds an error when it is missing:
+
+     ```diff
+     -const [error, rows] = await runQuery("Updating todo", query, { id });
+     -if (error) return Result.err(error);
+     -const todo = rows.at(0);
+     -if (!todo) return Result.err(new AppError("Todo not found", AppError.Type.NOT_FOUND));
+     -return Result.ok(todo);
+     +return await runQueryRow("Updating todo", query, {
+     +  context: { id },
+     +  notFound: "Todo not found",
+     +});
+     ```
+
+- [#84](https://github.com/fransek/start/pull/84) [`c9237cf`](https://github.com/fransek/start/commit/c9237cf695ed8f7a9ebc10b9e6b1ca83e59aabf5) Thanks [@fransek](https://github.com/fransek)! - Add `createStartEntry({ app, onResponse? })` (`@fransek/start/server`), the whole of an app's `src/server.ts`: it builds the request context, serves the RPC client's calls in-process during server rendering, and adds the security headers. `onResponse` changes a response on its way out. The templates use it.
+
+  Existing apps can replace their `src/server.ts` with `export default createStartEntry({ app })`. The functions it is made of are still exported, so an entry written out by hand keeps working.
+
+- [#83](https://github.com/fransek/start/pull/83) [`ad63b0d`](https://github.com/fransek/start/commit/ad63b0d8bba5098d314352bd3fb671cccc740ad2) Thanks [@fransek](https://github.com/fransek)! - Add `useThemeMode()` (`@fransek/start/theme`), the state behind a theme switcher: `const [mode, setMode] = useThemeMode()`. The mode is `null` until hydrated, setting one applies and stores it, and every caller shares one mode and one subscription to the system's scheme. `ThemeMode` is now exported from `@fransek/start/theme` as well as `@fransek/start/config`.
+
+  A browser that blocks `localStorage` no longer makes reading or storing the mode throw.
+
+  The templates' theme toggles use the hook, in place of a store and effects of their own.
+
 ## 0.7.0
 
 ### Minor Changes
