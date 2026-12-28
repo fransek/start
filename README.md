@@ -2,9 +2,10 @@
 
 Home of [`@fransek/start`](packages/start), the shared foundations of the
 original [start-template](https://github.com/fransek/start-template) repo
-published as one tree-shakable npm package; [`@fransek/create-start`](packages/create-start),
-which scaffolds an app on it (`pnpm create @fransek/start`); and an
-[example app](examples/app) that consumes it.
+published as one tree-shakable npm package;
+[`@fransek/create-start`](packages/create-start), which scaffolds an app on it
+(`pnpm create @fransek/start`); and an [example app](examples/app) that
+consumes it.
 
 ## Layout
 

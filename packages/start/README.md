@@ -1,8 +1,9 @@
 # @fransek/start
 
 The shared foundations of the original
-[start-template](https://github.com/fransek/start-template) repo, as a package: errors and results, i18n, auth, the API seam, analytics
-and the rest of its `src/lib`, for TanStack Start apps.
+[start-template](https://github.com/fransek/start-template) repo, as a package:
+errors and results, i18n, auth, the API seam, analytics and the rest of its
+`src/lib`, for TanStack Start apps.
 
 Each area has a page of its own in [`docs`](docs/README.md): what it is for,
 how to turn it on, and what it exports.
