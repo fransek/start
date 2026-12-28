@@ -27,6 +27,7 @@ const SKIP = new Set([
   "app/db-schema.ts",
   "app/features.ts",
   "app/server-features.ts",
+  "auth/grant-admin.ts",
   "env/check.ts",
   "env/combine.ts",
   "env/problems.ts",
