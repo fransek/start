@@ -3,9 +3,9 @@
 "@fransek/create-start": minor
 ---
 
-Add `runQueryOne(description, query, { context, notFound })` to `@fransek/start/db`, for a query about a single row, such as an insert or a write by id with `.returning()`. It returns the row rather than an array, and turns no row into an error: `NOT_FOUND` with `notFound` as its internal message, or `DATABASE` when `notFound` is left out. The full template's todos use it.
+Add `runQueryRow(description, query, { context, notFound })` to `@fransek/start/db`, for a query about a single row, such as an insert or a write by id with `.returning()`. It returns the row rather than an array, and turns no row into an error: `NOT_FOUND` with `notFound` as its internal message, or `DATABASE` when `notFound` is left out. The full template's todos use it.
 
-**Breaking:** `runQuery` takes its context in an options object, like `runQueryOne`.
+**Breaking:** `runQuery` takes its context in an options object, like `runQueryRow`.
 
 ### Migrating
 
@@ -30,7 +30,7 @@ Add `runQueryOne(description, query, { context, notFound })` to `@fransek/start/
    -const todo = rows.at(0);
    -if (!todo) return Result.err(new AppError("Todo not found", AppError.Type.NOT_FOUND));
    -return Result.ok(todo);
-   +return await runQueryOne("Updating todo", query, {
+   +return await runQueryRow("Updating todo", query, {
    +  context: { id },
    +  notFound: "Todo not found",
    +});

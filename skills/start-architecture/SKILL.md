@@ -361,9 +361,9 @@ decision appears; needing to know who is asking is one.
 `server/repository.ts`. The module's database queries, including the column
 projection: it selects only what is rendered, so a result never carries
 fields the client had no business receiving. Every query goes through
-`runQuery` or `runQueryOne` from `@fransek/start/db`, which turn a driver failure
+`runQuery` or `runQueryRow` from `@fransek/start/db`, which turn a driver failure
 into an `AppError`. It holds no business rules. An empty list is a fact, not a
-failure; a single row that is missing is a `NOT_FOUND`, which `runQueryOne`
+failure; a single row that is missing is a `NOT_FOUND`, which `runQueryRow`
 returns when given `notFound`. The tables come from `src/db/schema.ts`.
 
 ### Gateway

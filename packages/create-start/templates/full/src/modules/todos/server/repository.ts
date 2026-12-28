@@ -1,4 +1,4 @@
-import { db, runQuery, runQueryOne } from "@fransek/start/db";
+import { db, runQuery, runQueryRow } from "@fransek/start/db";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { todos } from "../../../db/schema";
 
@@ -31,7 +31,7 @@ async function getTodos(userId: string) {
 }
 
 async function createTodo(userId: string, title: string) {
-  return await runQueryOne(
+  return await runQueryRow(
     "Creating todo",
     db.insert(todos).values({ userId, title }).returning(columns),
     { context: { userId } },
@@ -45,7 +45,7 @@ async function createTodo(userId: string, title: string) {
  * id is taken.
  */
 async function updateTodo(id: number, userId: string, completed: boolean) {
-  return await runQueryOne(
+  return await runQueryRow(
     "Updating todo",
     db
       .update(todos)
@@ -58,7 +58,7 @@ async function updateTodo(id: number, userId: string, completed: boolean) {
 
 /** Owner-scoped in the query, so no path to it can delete someone else's. */
 async function deleteTodo(id: number, userId: string) {
-  return await runQueryOne(
+  return await runQueryRow(
     "Deleting todo",
     db
       .delete(todos)

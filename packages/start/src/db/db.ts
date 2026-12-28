@@ -41,7 +41,7 @@ export interface RunQueryOptions {
   context?: object;
 }
 
-export interface RunQueryOneOptions extends RunQueryOptions {
+export interface RunQueryRowOptions extends RunQueryOptions {
   /**
    * The error's internal message when there is no row, which makes it a
    * `NOT_FOUND`. Leave it out where a row must come back, as from an insert:
@@ -88,16 +88,16 @@ export async function runQuery<TResult>(
  * row is an error.
  *
  * @example
- * return await runQueryOne(
+ * return await runQueryRow(
  *   "Deleting todo",
  *   db.delete(todos).where(eq(todos.id, id)).returning({ id: todos.id }),
  *   { context: { id }, notFound: "Todo not found" },
  * );
  */
-export async function runQueryOne<TRow>(
+export async function runQueryRow<TRow>(
   description: string,
   query: Promise<TRow[]>,
-  { context, notFound }: RunQueryOneOptions = {},
+  { context, notFound }: RunQueryRowOptions = {},
 ) {
   const [error, rows] = await runQuery(description, query, { context });
   if (error) return Result.err(error);

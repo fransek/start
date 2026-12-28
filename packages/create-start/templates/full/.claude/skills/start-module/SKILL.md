@@ -86,15 +86,15 @@ export const notes = pgTable(
 ```
 
 **Repository** (`server/repository.ts`): every query goes through `runQuery`,
-or `runQueryOne` when it is about a single row, and selects only the columns the
-view renders. Both turn a driver failure into a `DATABASE` error. `runQueryOne`
+or `runQueryRow` when it is about a single row, and selects only the columns the
+view renders. Both turn a driver failure into a `DATABASE` error. `runQueryRow`
 returns the row rather than an array, and an error when there is none:
 `NOT_FOUND` if you pass `notFound: "Note not found"`, as an update or delete by
 id should, and `DATABASE` otherwise, which suits an insert. No other decisions:
 an empty list is a fact, not a failure.
 
 ```ts
-import { db, runQuery, runQueryOne } from "@fransek/start/db";
+import { db, runQuery, runQueryRow } from "@fransek/start/db";
 import { desc, eq } from "drizzle-orm";
 import { notes } from "../../../db/schema";
 
@@ -112,7 +112,7 @@ async function getNotes(userId: string) {
 }
 
 async function createNote(userId: string, text: string) {
-  return await runQueryOne(
+  return await runQueryRow(
     "Creating note",
     db
       .insert(notes)

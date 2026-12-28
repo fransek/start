@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
-import { runQuery, runQueryOne } from "./db";
+import { runQuery, runQueryRow } from "./db";
 
 describe("runQuery", () => {
   it("keeps a failed query's parameters out of the error", async () => {
@@ -67,9 +67,9 @@ describe("runQuery", () => {
   });
 });
 
-describe("runQueryOne", () => {
+describe("runQueryRow", () => {
   it("returns the row on its own", async () => {
-    const [error, row] = await runQueryOne(
+    const [error, row] = await runQueryRow(
       "Creating post",
       Promise.resolve([{ id: 1 }]),
     );
@@ -79,7 +79,7 @@ describe("runQueryOne", () => {
   });
 
   it("reports no row as a DATABASE error", async () => {
-    const [error] = await runQueryOne("Creating post", Promise.resolve([]), {
+    const [error] = await runQueryRow("Creating post", Promise.resolve([]), {
       context: { authorId: "user-1" },
     });
 
@@ -89,7 +89,7 @@ describe("runQueryOne", () => {
   });
 
   it("reports no row as NOT_FOUND when given a message for it", async () => {
-    const [error] = await runQueryOne("Updating post", Promise.resolve([]), {
+    const [error] = await runQueryRow("Updating post", Promise.resolve([]), {
       context: { id: 1 },
       notFound: "Post not found",
     });
@@ -105,7 +105,7 @@ describe("runQueryOne", () => {
       code: "23505",
     });
 
-    const [error] = await runQueryOne(
+    const [error] = await runQueryRow(
       "Updating post",
       Promise.reject<{ id: number }[]>(failure),
       { context: { id: 1 }, notFound: "Post not found" },

@@ -196,7 +196,7 @@ closes with Neon's
 
 ## The features
 
-- **Database.** Query through `db`, `runQuery` and `runQueryOne` from
+- **Database.** Query through `db`, `runQuery` and `runQueryRow` from
   `@fransek/start/db`. After changing `src/db/schema.ts`, run `db:generate` and `db:migrate`.
 - **Auth.** `getUser` and `requireUser` from `@fransek/start/auth/session`
   tell the server who is signed in, and `useSession` from

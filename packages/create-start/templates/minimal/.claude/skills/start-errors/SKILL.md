@@ -52,7 +52,7 @@ return Result.ok(user.name);
 
 ## Create the error where the failure originates
 
-The repository creates it for a query (`runQuery` and `runQueryOne` do it for
+The repository creates it for a query (`runQuery` and `runQueryRow` do it for
 you), the gateway for a third-party call, the API client for a request (`resultOf`
 does it). Layers above propagate it unchanged with `Result.err(error)`.
 Don't re-wrap an `AppError` you received; to wrap an unknown value that might

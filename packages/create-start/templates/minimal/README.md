@@ -108,7 +108,7 @@ Each feature's dependencies are only needed once it is added.
    points at it, and register its type in `start.config.ts`:
    `dbSchema: typeof import("./src/db/schema");`.
 3. Set `DATABASE_URL` in `.env.local`, and query through `db`, `runQuery`
-   and `runQueryOne` from `@fransek/start/db`.
+   and `runQueryRow` from `@fransek/start/db`.
 
 ### Auth
 

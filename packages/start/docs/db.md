@@ -3,7 +3,7 @@
 `@fransek/start/db`
 
 A [Drizzle](https://orm.drizzle.team) client on Postgres, bound to the
-application's schema, and `runQuery` and `runQueryOne`, which turn a driver
+application's schema, and `runQuery` and `runQueryRow`, which turn a driver
 failure into a `DATABASE` `AppError`. Server-only throughout.
 
 ## Turning it on
@@ -63,7 +63,7 @@ creating one fails, the dev server starts anyway and the database client says
 
 ```ts
 // src/modules/todos/server/repository.ts
-import { db, runQuery, runQueryOne } from "@fransek/start/db";
+import { db, runQuery, runQueryRow } from "@fransek/start/db";
 import { todos } from "#/db/schema";
 import { and, eq } from "drizzle-orm";
 
@@ -76,7 +76,7 @@ export function getTodos(ownerId: string) {
 }
 
 export function deleteTodo(id: number, ownerId: string) {
-  return runQueryOne(
+  return runQueryRow(
     "Deleting todo",
     db
       .delete(todos)
@@ -95,7 +95,7 @@ export function deleteTodo(id: number, ownerId: string) {
   The bound parameters are left out of the error, since they are user content.
   Wrap every query in it: one that is not lets a driver exception escape as an
   unhandled rejection.
-- `runQueryOne(description, query, { context, notFound }?)`: `runQuery` for a
+- `runQueryRow(description, query, { context, notFound }?)`: `runQuery` for a
   query about one row, such as an insert or a write by id with `.returning()`.
   It returns the first row rather than an array. No row is a `NOT_FOUND` error
   with `notFound` as its internal message, or a `DATABASE` error when `notFound`
