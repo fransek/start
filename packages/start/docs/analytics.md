@@ -83,11 +83,39 @@ app.use(
 );
 ```
 
-Use it for a route that sends an anonymous event of its own, since the
-`api_request` carries the visitor's distinct id a moment apart and could tie
-the two together. A route mounted before the middleware is not recorded either,
-but then also misses what is mounted after it, such as CORS, CSRF and the body
-limit. A failure on a skipped route still reports itself as an `AppError`.
+Use it for a route that sends an [anonymous event](#anonymous-events) of its
+own, since the `api_request` carries the visitor's distinct id a moment apart
+and could tie the two together. A route mounted before the middleware is not
+recorded either, but then also misses what is mounted after it, such as CORS,
+CSRF and the body limit. A failure on a skipped route still reports itself as an `AppError`.
+
+## Anonymous events
+
+`captureAnonymousEvent(event, properties?)` sends a server event that cannot be
+tied to a person, such as a vote or a guess:
+
+```ts
+import { captureAnonymousEvent } from "@fransek/start/analytics/anonymous";
+
+void captureAnonymousEvent("vote_cast", { option: "a" });
+```
+
+Each event gets a random distinct id of its own, no person profile and no
+location, so two events from one visitor cannot be tied together either. Three
+things are left to the app:
+
+- **Skip the route's `api_request`**, [as above](#leaving-out-a-route).
+  Otherwise the visitor's own event is recorded a moment apart, and the two can
+  be matched by time.
+- **Keep the properties anonymous.** They are sent as they are, so leave out
+  user ids, request ids and anything a visitor typed.
+- **Do not send an identified event for the same action**, from the browser
+  either, for the same reason as the first.
+
+The event is kept alive with `waitUntil`, so there is no need to await it.
+Awaiting gives a `Result` that says whether PostHog took the event, but holds
+the response while the SDK retries. A failure is logged and not reported to
+PostHog. Without a PostHog key nothing is sent, and the result is ok.
 
 ## API
 
@@ -105,6 +133,9 @@ From `@fransek/start/analytics`:
 
 Server-only, imported by path:
 
+- `captureAnonymousEvent(event, properties?)`
+  (`@fransek/start/analytics/anonymous`): sends an event that cannot be tied to
+  a person, and returns a `Result`.
 - `analyticsMiddleware` and `createAnalyticsMiddleware({ skip? })`
   (`@fransek/start/analytics/middleware`).
 - `phServerClient` (`@fransek/start/analytics/client`): the `posthog-node`

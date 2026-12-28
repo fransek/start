@@ -170,6 +170,13 @@ refusal keeps it cookieless, which needs cookieless mode turned on in the
 PostHog project's settings. Server-side `api_request` and error events carry
 no cookie for such a visitor and are recorded anonymously.
 
+For a server event that must not be tied to a person (a vote, a guess), call
+`captureAnonymousEvent(event, properties)` from
+`@fransek/start/analytics/anonymous`, without awaiting it. Also leave its route
+out of `api_request`, or the two can be matched by time: replace
+`analyticsMiddleware` with
+`createAnalyticsMiddleware({ skip: (c) => c.req.path === "/api/votes" })`.
+
 ## Email
 
 1. Install `resend`, `react-email` and `@react-email/render`.
