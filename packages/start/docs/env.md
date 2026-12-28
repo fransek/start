@@ -140,6 +140,9 @@ problem, and `fransek-start check-env` checks both files before a deploy.
 - `check-env` loads the files outside the app's Vite plugins. Keep them to
   Zod and plain modules, and import nothing from `@fransek/start/env`, which
   reads them.
+- Commit both files: they hold no values. A `.gitignore` pattern such as
+  `*.env*` matches them too, and a deploy without them checks nothing of the
+  app's. The templates' `.gitignore` leaves them alone.
 - The `envServer` and `envClient` options of the
   [Vite plugin](app.md#the-vite-plugin) name other paths.
 
