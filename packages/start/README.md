@@ -174,9 +174,9 @@ installed until then.
   policy leaves PostHog out. With it on, add `analyticsMiddleware` to the API
   and `PostHogProvider` around the document. Set `analytics.requireConsent` in
   `start.config.ts` to hold browser analytics until the application's consent
-  prompt calls `setAnalyticsConsent`. The browser reaches PostHog through the
-  app's own domain, so adblockers do not drop events; `analytics.proxy` changes
-  the path or turns that off.
+  prompt calls `setAnalyticsConsent`. In an app with the `nitro()` plugin the
+  browser reaches PostHog through the app's own domain, so adblockers do not drop
+  events; `start({ analyticsProxy })` changes the path or turns that off.
 - **i18n.** Without `locales` the application has one locale, `en`, and needs
   no `start.translations.ts`: the package's own strings default to English
   (`englishTranslations` in `@fransek/start/app`). To serve more than one,

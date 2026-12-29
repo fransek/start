@@ -68,16 +68,6 @@ export interface AppConfigInput<TLocale extends string> {
      * first page view.
      */
     requireConsent?: boolean;
-    /**
-     * The path on the app's own domain that the browser SDK sends to and loads
-     * its scripts from. The server passes it all on to PostHog, so adblockers,
-     * which block PostHog's domains, do not drop events. Change it if a
-     * blocklist takes up the default, avoiding words those match (`analytics`,
-     * `ingest`, `posthog`), or set `false` to send to PostHog directly. Only
-     * for PostHog Cloud: any other `VITE_POSTHOG_HOST` is always reached
-     * directly. Default: `/api/relay`.
-     */
-    proxy?: false | `/${string}`;
   };
 }
 

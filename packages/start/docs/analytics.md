@@ -52,25 +52,24 @@ PostHog out.
 
 ## Adblockers
 
-Adblockers block requests to PostHog's domains, so the browser sends its events
-to `/api/relay` on the app's own domain instead, and loads PostHog's scripts
-and settings from there. `createStartEntry` passes them on to PostHog, in the
-region `VITE_POSTHOG_HOST` names. This is on whenever analytics is, under the dev
-server too, and needs no setup.
+Adblockers block requests to PostHog's domains, so the browser goes through
+`/api/relay` on the app's own domain instead. The `start()` plugin gives Nitro the
+[route rules](https://nitro.build/docs/routing#route-rules) that pass those
+requests on, to the region `VITE_POSTHOG_HOST` names. It needs no setup where
+the app has the `nitro()` plugin, as the templates do, and works under the dev
+server too. The app's cookies are not passed on.
 
-The PostHog path is encoded in the URL, since blocklists such as EasyPrivacy
-match PostHog's own paths, and proxy paths its docs suggest such as `/ingest`,
-on any domain. Only what PostHog needs is forwarded: the visitor's address,
-which it locates them by, but no cookies.
+Blocklists such as EasyPrivacy also match the path PostHog takes events on, on any
+domain, so the browser sends them to `/api/relay/events`. They still block two of
+PostHog's scripts by file name, so visitors with an adblocker send no web vitals
+or dead clicks.
 
-`analytics.proxy` in `start.config.ts` changes the path, should a blocklist take
-up the default, or turns the proxy off:
+`analyticsProxy` changes the path, should a blocklist take up the default, or
+turns the proxy off:
 
 ```ts
-defineConfig({
-  // ...
-  analytics: { proxy: "/api/hello" }, // or `false`
-});
+// vite.config.ts
+start({ analyticsProxy: "/api/hello" }); // or `false`
 ```
 
 - **It uses the app's hosting.** Every batch of events is a request to the
@@ -78,12 +77,8 @@ defineConfig({
   traffic. For a busy site, PostHog's
   [managed proxy](https://posthog.com/docs/advanced/proxy/managed-reverse-proxy)
   is free: point `VITE_POSTHOG_HOST` at it.
-- **It is only for PostHog Cloud.** With any other `VITE_POSTHOG_HOST`, a managed
-  proxy or a PostHog of your own, the browser sends there directly.
-- **The app's middleware does not run for it.** The requests are answered before
-  the API and its rate limits see them.
-- **A server entry written by hand** has to call `proxyAnalytics` itself. See
-  [Server entry](server.md#writing-the-entry-yourself).
+- **It is only for PostHog Cloud and Nitro.** With any other
+  `VITE_POSTHOG_HOST`, or without Nitro, the browser sends to PostHog directly.
 - **It is not consent.** It also counts visitors whose adblocker kept them out
   before. Where you need their consent, set `analytics.requireConsent`.
 
@@ -175,9 +170,6 @@ Server-only, imported by path:
   a person, and returns a `Result`.
 - `analyticsMiddleware` and `createAnalyticsMiddleware({ skip? })`
   (`@fransek/start/analytics/middleware`).
-- `proxyAnalytics(request)` (`@fransek/start/analytics/proxy`): passes a
-  [proxied](#adblockers) request on to PostHog, or returns `undefined` for any
-  other. `createStartEntry` calls it.
 - `phServerClient` (`@fransek/start/analytics/client`): the `posthog-node`
   client, for server events of your own.
 - `distinctIdFromRequest(request)` (`@fransek/start/analytics/cookie`): what

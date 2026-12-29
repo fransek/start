@@ -3,6 +3,8 @@ import path from "node:path";
 import type { Plugin } from "vite";
 import { loadEnv } from "vite";
 import type { DeploymentEnv } from "../env/deployment";
+import type { AnalyticsProxy } from "./analytics-proxy";
+import { createAnalyticsProxy } from "./analytics-proxy";
 import { createClaimableDatabase, writeDatabaseUrl } from "./neon";
 
 export interface StartPluginOptions {
@@ -34,6 +36,15 @@ export interface StartPluginOptions {
    * where the app is built (the shell or a `.env` file), off otherwise.
    */
   analytics?: boolean;
+  /**
+   * The path on the app's own domain that the browser reaches PostHog through,
+   * so that adblockers, which block PostHog's domains, do not drop events. Set
+   * another if a blocklist takes up the default, or `false` to send to PostHog
+   * directly. Served by Nitro, and only for PostHog Cloud: without the
+   * `nitro()` plugin, or with any other `VITE_POSTHOG_HOST`, the browser always
+   * sends directly. Default: `/api/relay`.
+   */
+  analyticsProxy?: false | `/${string}`;
   /**
    * The application's replacements for the package's own React components:
    * a module whose default export is built with `defineComponents`. Default:
@@ -96,6 +107,12 @@ export interface StartPluginApi {
    * `fransek-start check-env` too.
    */
   envFiles: () => { server?: string; client?: string };
+}
+
+/** What Nitro calls on any Vite plugin that has one, when the app uses Nitro. */
+interface NitroModule {
+  name: string;
+  setup: (nitro: { options: { routeRules: Record<string, object> } }) => void;
 }
 
 const PACKAGE = "@fransek/start";
@@ -180,10 +197,14 @@ function deploymentOf(command: "serve" | "build"): DeploymentEnv {
  */
 export function start(
   options: StartPluginOptions = {},
-): Plugin<StartPluginApi> {
+): Plugin<StartPluginApi> & { nitro: NitroModule } {
   const auth = options.auth ?? false;
   // Settled in `configResolved`, once the environment can be read.
   let analytics = options.analytics ?? false;
+  let posthogHost: string | undefined;
+  // Set once Nitro has taken the rules, which it does while Vite's config is
+  // resolved: an app without Nitro has nothing to serve the path.
+  let analyticsProxy: AnalyticsProxy | undefined;
   let root = process.cwd();
 
   /** The schema's path, or `undefined` when the application has none. */
@@ -268,7 +289,7 @@ export function start(
         : `import { Result } from "evercatch";\nexport async function sessionFromRequest() { return Result.ok(null); }`,
     ].join("\n"),
     [virtual("enabled-features")]:
-      `export const auth = ${auth};\nexport const analytics = ${analytics};`,
+      `export const auth = ${auth};\nexport const analytics = ${analytics};\nexport const analyticsProxy = ${JSON.stringify(analyticsProxy)};`,
   });
   let generated = generate();
 
@@ -282,6 +303,17 @@ export function start(
         client: locate(virtual("env-client")),
       }),
     },
+    nitro: {
+      name: PACKAGE,
+      setup(nitro) {
+        const proxyPath = options.analyticsProxy ?? "/api/relay";
+        if (!analytics || proxyPath === false) return;
+        const created = createAnalyticsProxy(proxyPath, posthogHost);
+        created?.addTo(nitro);
+        analyticsProxy = created?.proxy;
+        generated = generate();
+      },
+    },
     config(config, { command, mode }) {
       const appRoot = path.resolve(config.root ?? process.cwd());
       const envDir = config.envDir
@@ -292,13 +324,14 @@ export function start(
       // anyway, since Vite inlines `VITE_POSTHOG_KEY` into the client. Read
       // here rather than once the config is resolved, because which
       // dependencies to pre-bundle depends on it.
-      if (options.analytics === undefined) {
-        // The shell's variables and the app's `.env` files, as Vite reads
-        // them; a blank one counts as unset, as in the package's own env.
-        const env = loadEnv(mode, envDir, "");
-        analytics = Boolean(env.POSTHOG_KEY || env.VITE_POSTHOG_KEY);
-        generated = generate();
-      }
+      //
+      // The shell's variables and the app's `.env` files, as Vite reads them; a
+      // blank one counts as unset, as in the package's own env.
+      const env = loadEnv(mode, envDir, "");
+      analytics =
+        options.analytics ?? Boolean(env.POSTHOG_KEY || env.VITE_POSTHOG_KEY);
+      posthogHost = env.VITE_POSTHOG_HOST;
+      generated = generate();
       const include = [
         ...clientDependencies.core,
         ...(auth ? clientDependencies.auth : []),

@@ -21,7 +21,6 @@ const check = process.argv.includes("--check");
 // package itself, the environment's internals by `env/*` and the command
 // line, and test helpers are imported by path.
 const SKIP = new Set([
-  "analytics/proxy-path.ts",
   "app/auth-client.ts",
   "app/auth.ts",
   "app/config.ts",
@@ -29,6 +28,7 @@ const SKIP = new Set([
   "app/features.ts",
   "app/server-features.ts",
   "auth/grant-admin.ts",
+  "vite/analytics-proxy.ts",
   "env/check.ts",
   "env/combine.ts",
   "env/problems.ts",
@@ -49,7 +49,6 @@ const SERVER_ONLY = new Set([
   "analytics/config.ts",
   "analytics/cookie.ts",
   "analytics/middleware.ts",
-  "analytics/proxy.ts",
   "api/response.ts",
   "auth/create.ts",
   "auth/emails.tsx",

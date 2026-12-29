@@ -24,6 +24,7 @@ beforeEach(() => {
   root = mkdtempSync(path.join(tmpdir(), "start-plugin-"));
   vi.stubEnv("POSTHOG_KEY", undefined);
   vi.stubEnv("VITE_POSTHOG_KEY", undefined);
+  vi.stubEnv("VITE_POSTHOG_HOST", undefined);
   vi.stubEnv("VERCEL_ENV", undefined);
   // No database is created for a dev server.
   vi.stubEnv("CI", "true");
@@ -40,6 +41,7 @@ type Hook = (this: unknown, ...args: unknown[]) => unknown;
 function setup(
   options?: StartPluginOptions,
   command: "build" | "serve" = "build",
+  usesNitro = false,
 ) {
   const plugin = start(options);
   const config = (plugin.config as Hook)(
@@ -49,6 +51,8 @@ function setup(
     define: Record<string, string>;
     optimizeDeps: { include: string[] };
   };
+  const routeRules: Record<string, { proxy: { to: string } }> = {};
+  if (usesNitro) plugin.nitro.setup({ options: { routeRules } });
   (plugin.configResolved as Hook)({ root, envDir: root, mode: "production" });
   const context = { resolve: async (id: string) => ({ id }) };
   const resolve = async (id: string) =>
@@ -65,6 +69,10 @@ function setup(
     prebundled: config.optimizeDeps.include,
     deployment: config.define["import.meta.env.DEPLOYMENT_ENV"],
     api: plugin.api!,
+    /** Where Nitro proxies each path to. */
+    proxied: Object.fromEntries(
+      Object.entries(routeRules).map(([from, { proxy }]) => [from, proxy.to]),
+    ),
   };
 }
 
@@ -80,7 +88,7 @@ describe("start", () => {
     expect(server).not.toContain("@fransek/start/analytics");
     expect(server).not.toContain("@fransek/start/auth");
     expect(await load("virtual:@fransek/start/enabled-features")).toBe(
-      "export const auth = false;\nexport const analytics = false;",
+      "export const auth = false;\nexport const analytics = false;\nexport const analyticsProxy = undefined;",
     );
   });
 
@@ -454,5 +462,54 @@ describe("start's claimable database", () => {
     expect(console.warn).toHaveBeenCalledWith(
       expect.stringContaining("offline"),
     );
+  });
+});
+
+describe("the PostHog proxy", () => {
+  const enabled = "virtual:@fransek/start/enabled-features";
+  const withNitro = (options?: StartPluginOptions) =>
+    setup({ analytics: true, ...options }, "build", true);
+
+  it("has Nitro send each path to the host that serves it", async () => {
+    const { proxied, load } = withNitro();
+
+    expect(proxied).toEqual({
+      "/api/relay/static/**": "https://us-assets.i.posthog.com/static/**",
+      "/api/relay/array/**": "https://us-assets.i.posthog.com/array/**",
+      "/api/relay/events": "https://us.i.posthog.com/i/v0/e/",
+      "/api/relay/**": "https://us.i.posthog.com/**",
+    });
+    expect(await load(enabled)).toContain(
+      'analyticsProxy = {"path":"/api/relay","uiHost":"https://us.posthog.com"};',
+    );
+  });
+
+  it("stays in the project's region, on the path it is given", () => {
+    vi.stubEnv("VITE_POSTHOG_HOST", "https://eu.i.posthog.com");
+
+    const { proxied } = withNitro({ analyticsProxy: "/hello" });
+
+    expect(proxied["/hello/**"]).toBe("https://eu.i.posthog.com/**");
+    expect(proxied["/hello/static/**"]).toBe(
+      "https://eu-assets.i.posthog.com/static/**",
+    );
+  });
+
+  it.each([
+    ["it is turned off", () => withNitro({ analyticsProxy: false })],
+    ["analytics is off", () => withNitro({ analytics: false })],
+    ["the app does not use Nitro", () => setup({ analytics: true })],
+    [
+      "PostHog is not on PostHog Cloud",
+      () => {
+        vi.stubEnv("VITE_POSTHOG_HOST", "https://e.app.test");
+        return withNitro();
+      },
+    ],
+  ])("leaves the browser to send directly when %s", async (_, run) => {
+    const { proxied, load } = run();
+
+    expect(proxied).toEqual({});
+    expect(await load(enabled)).toContain("analyticsProxy = undefined;");
   });
 });

@@ -23,8 +23,6 @@ For each request it:
   origin and the request id are read through;
 - serves the RPC client's calls during server rendering from `app`, in the
   same process (see [API](api.md#in-process-calls));
-- with analytics on, passes the browser's PostHog requests on to PostHog (see
-  [Analytics](analytics.md#adblockers));
 - adds the [security headers](security.md) to the response, with a content
   security policy naming that request's nonce.
 
@@ -52,7 +50,6 @@ keeps them: a new `Response` without them is sent without them.
 An app that needs more than that can use the parts on their own:
 
 ```ts
-import { proxyAnalytics } from "@fransek/start/analytics/proxy";
 import { createInProcessFetch } from "@fransek/start/api/in-process";
 import { createRequestContext } from "@fransek/start/request/create";
 import { withSecurityHeaders } from "@fransek/start/security/headers";
@@ -65,8 +62,7 @@ const fetchApi = createInProcessFetch(app.fetch, getRequest);
 export default createServerEntry({
   async fetch(request) {
     const context = createRequestContext(request, { fetchApi });
-    const response = await (proxyAnalytics(request) ??
-      handler.fetch(request, { context }));
+    const response = await handler.fetch(request, { context });
     return withSecurityHeaders(response, context.nonce);
   },
 });
