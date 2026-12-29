@@ -13,7 +13,10 @@ const viaProxy = (proxy: NonNullable<typeof analyticsProxy>) => ({
   api_host: proxy.path,
   ui_host: proxy.uiHost,
   rewriteRequestPath: (url: URL) => {
-    if (url.pathname === proxy.path + EVENTS.path) {
+    if (
+      url.pathname === proxy.path + EVENTS.path ||
+      url.pathname === proxy.path + EVENTS.earlyPath
+    ) {
       url.pathname = proxy.path + EVENTS.alias;
     }
     return url;

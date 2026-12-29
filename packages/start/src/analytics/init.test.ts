@@ -8,6 +8,9 @@ vi.mock("../env/client", () => ({
   clientEnv: { VITE_POSTHOG_KEY: "phc_test" },
 }));
 vi.mock("../app/config", () => ({ default: {} }));
+vi.mock("virtual:@fransek/start/enabled-features", () => ({
+  analyticsProxy: { path: "/api/relay", uiHost: "https://us.posthog.com" },
+}));
 vi.mock("../app/features", () => ({ getClientUser: vi.fn() }));
 vi.mock("posthog-js", () => ({
   default: {
@@ -101,6 +104,22 @@ describe("startPostHog", () => {
 
     expect(posthog.init).toHaveBeenCalledOnce();
     expect(posthog.identify).not.toHaveBeenCalled();
+  });
+});
+
+describe("the proxy", () => {
+  it.each([
+    ["/api/relay/i/v0/e/", "/api/relay/events"],
+    ["/api/relay/e/", "/api/relay/events"],
+    ["/api/relay/flags/", "/api/relay/flags/"],
+  ])("sends %s to %s", (from, to) => {
+    answerConsent(true);
+    const options = vi.mocked(posthog.init).mock.calls[0]?.[1];
+    const url = new URL(`https://app.test${from}?ip=0`);
+
+    const rewritten = options?.rewriteRequestPath?.(url);
+
+    expect(rewritten?.href).toBe(`https://app.test${to}?ip=0`);
   });
 });
 
