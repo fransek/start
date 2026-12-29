@@ -12,8 +12,10 @@ export interface CliContext {
   cwd: string;
   /** `templates/` in this package, holding a directory per template. */
   templatesDir: string;
-  /** This CLI's version, which is also the `@fransek/start` version it scaffolds. */
+  /** This CLI's version. */
   version: string;
+  /** What the app depends on `@fransek/start` by: a range, or a preview's URL. */
+  startVersion: string;
   interactive: boolean;
 }
 
@@ -111,7 +113,7 @@ async function main(context: CliContext): Promise<void> {
     targetDir,
     packageName,
     displayName: toDisplayName(packageName),
-    startVersion: `^${context.version}`,
+    startVersion: context.startVersion,
   });
   console.log(
     `${styleText("green", "✔")} Created ${packageName} in ${targetDir}`,
