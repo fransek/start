@@ -1,5 +1,11 @@
 # @fransek/start
 
+## 0.12.3
+
+### Patch Changes
+
+- [#108](https://github.com/fransek/start/pull/108) [`0699c6b`](https://github.com/fransek/start/commit/0699c6b78da7b550e09403d69d2c986528789b38) Thanks [@fransek](https://github.com/fransek)! - Identify a signed-in visitor once per page load when an app passes an earlier `setAnalyticsConsent(true)` on every load. Each load asked for the session twice, and sometimes for PostHog's feature flags too.
+
 ## 0.12.2
 
 ### Patch Changes
