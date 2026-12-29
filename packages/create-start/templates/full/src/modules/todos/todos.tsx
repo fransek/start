@@ -14,13 +14,12 @@ import { cn, mergeProps } from "@fransek/ui/utils";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "dharma-react/useStore";
 import { ListTodo, Trash2 } from "lucide-react";
-import { TODOS_TAG } from "./lib/cache";
-import client from "./lib/client";
+import type { loadTodos } from "./lib/loader";
 import { useTodosStore } from "./lib/store";
 import { useTodosTranslations } from "./lib/translations";
 import { createTodoSchema, MAX_TODO_LENGTH } from "./server/schemas";
 
-export type TodosProps = ModuleProps<"div", typeof client.getTodos>;
+export type TodosProps = ModuleProps<"div", typeof loadTodos>;
 
 function Todos({ data, ...props }: TodosProps) {
   const user = useSession();
@@ -150,12 +149,4 @@ function TodoList({ data, ...props }: TodosProps) {
   );
 }
 
-export default createModule(Todos, {
-  loader: client.getTodos,
-  cache: {
-    // Short, because another tab or device can change the list; this tab's
-    // own writes drop it at once through the tag.
-    maxAge: 60_000,
-    tags: [TODOS_TAG],
-  },
-});
+export default createModule(Todos);

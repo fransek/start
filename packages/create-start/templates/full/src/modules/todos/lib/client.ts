@@ -1,6 +1,5 @@
 import { api, resultOf } from "@fransek/start/api";
 
-/** The module's loader: the page calls it through `Todos.loader`. */
 async function getTodos() {
   const req = api.todos.$get();
   return await resultOf(req);

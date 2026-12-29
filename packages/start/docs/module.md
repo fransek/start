@@ -4,9 +4,10 @@
 
 A module is a self-contained piece of a page with its own data, pending state
 and error state. `createModule` wraps a component in a shell (an error
-boundary, a suspense boundary and a retry) and turns its API client function
-into a loader a route can call. The area also has the boundary and fallback
-components the package renders everywhere else.
+boundary, a suspense boundary and a retry), and
+[`createLoader`](api.md#createloader) turns its API client function into a
+loader a route can call. The area also has the boundary and fallback components
+the package renders everywhere else.
 
 ## `createModule`
 
@@ -14,9 +15,9 @@ components the package renders everywhere else.
 // src/modules/todos/todos.tsx
 import { useData } from "@fransek/start/api";
 import { createModule, type ModuleProps } from "@fransek/start/module";
-import { getTodos } from "./api";
+import type { loadTodos } from "./lib/loader";
 
-type TodosProps = ModuleProps<"section", typeof getTodos>;
+type TodosProps = ModuleProps<"section", typeof loadTodos>;
 
 function Todos({ data, ...props }: TodosProps) {
   const [error, todos] = useData(data);
@@ -24,16 +25,25 @@ function Todos({ data, ...props }: TodosProps) {
   return <section {...props}>{/* … */}</section>;
 }
 
-export default createModule(Todos, { loader: getTodos });
+export default createModule(Todos);
+```
+
+```ts
+// src/modules/todos/lib/loader.ts
+import { createLoader } from "@fransek/start/api";
+import { getTodos } from "../api";
+
+export const loadTodos = createLoader(getTodos);
 ```
 
 ```tsx
 // src/routes/$locale/index.tsx
+import { loadTodos } from "#/modules/todos/lib/loader";
 import Todos from "#/modules/todos/todos";
 
 export const Route = createFileRoute("/$locale/")({
   // Not awaited: the module suspends on its own while the page renders.
-  loader: () => ({ todos: Todos.loader() }),
+  loader: () => ({ todos: loadTodos() }),
   component: Home,
 });
 
@@ -47,17 +57,18 @@ function Home() {
 
 | Option          | What it does                                                                                        |
 | --------------- | --------------------------------------------------------------------------------------------------- |
-| `loader`        | The module's API client function, resolving to a `Result`. Exposed as `Module.loader`.              |
-| `cache`         | `{ maxAge, tags? }`: caches the loader in the browser per arguments. See [Caching](cache.md).       |
 | `fallback`      | Shown while suspended. Default: [`Loading`](#loading). Exposed as `Module.fallback`.                |
 | `errorFallback` | Shown when the module throws. A node, or a function of `{ error, reset }`. Default: the error card. |
 
 `fallback` and `errorFallback` are also props of the wrapped component, so one
 placement can override what the module chose.
 
-`Module.loader(...args)` calls the loader and makes its result safe for the
-router (`toLoaderResult`, see [API](api.md#loader-data)). A module created
-without a loader has no `loader` property, so reaching for it is a type error.
+The loader has a file of its own because the router leaves loaders in the
+bundle every page loads, with everything their file imports. `createModule`
+also accepts `loader` and `cache`, and exposes the result as `Module.loader`,
+but that is deprecated: a route calling it keeps the whole module in that
+bundle. Anything else a route needs, such as a constant for `validateSearch`,
+belongs outside the component's file for the same reason.
 
 The shell's retry reloads the route rather than calling the loader, because
 only the route knows the arguments; the module suspends until the new data
@@ -75,7 +86,7 @@ and decides only where it goes:
 
 ```tsx
 // src/modules/todos/todos.tsx
-type TodosProps = ModuleProps<"section", typeof getTodos> & {
+type TodosProps = ModuleProps<"section", typeof loadTodos> & {
   sidebar?: ReactNode;
 };
 
@@ -94,7 +105,7 @@ function Todos({ data, sidebar, ...props }: TodosProps) {
 ```tsx
 // src/routes/$locale/index.tsx
 export const Route = createFileRoute("/$locale/")({
-  loader: () => ({ todos: Todos.loader(), notes: Notes.loader() }),
+  loader: () => ({ todos: loadTodos(), notes: loadNotes() }),
   component: Home,
 });
 
@@ -130,7 +141,7 @@ rendered, take a function instead:
 ```
 
 Start the inner module's loader in the route here too, once for all the rows,
-and let each instance pick out its own. A `Notes.loader(todoId)` call inside
+and let each instance pick out its own. A `loadNotes(todoId)` call inside
 the function would start a request on every render.
 
 ## Error boundaries
@@ -205,7 +216,7 @@ and the package's own otherwise:
 
 - `ModuleProps<TElement, TLoader?>`: what every module and component
   accepts: `className`, `data-testid`, `data-analyticsid` and `ref`. Given
-  the module's loader (`typeof getTodos`), it also has the `data` prop,
+  the module's loader (`typeof loadTodos`), it also has the `data` prop,
   typed `LoaderData<TLoader>`.
 - `ComponentProps<TElement>`: `ModuleProps` plus everything the element
   accepts, for a presentational component that stands in for one.

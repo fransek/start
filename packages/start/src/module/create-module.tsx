@@ -2,9 +2,9 @@ import { useRouter, useRouterState } from "@tanstack/react-router";
 import type { Result } from "evercatch";
 import type React from "react";
 import { Suspense, useDeferredValue, useEffect, useState } from "react";
+import type { LoaderCache } from "../api/create-loader";
+import { createLoader } from "../api/create-loader";
 import type { Awaitable, LoaderResult } from "../api/loader-data";
-import { toLoaderResult } from "../api/loader-data";
-import { cachePromises } from "../cache/cache";
 import type { AppError } from "../error/error";
 import { ModuleContextProvider } from "./context";
 import type { ErrorBoundaryProps } from "./error-boundary";
@@ -32,42 +32,25 @@ export interface ModuleConfig {
   errorFallback?: ErrorBoundaryProps["fallback"];
 }
 
-/** `ModuleConfig` for a module that owns a loader. */
+/**
+ * `ModuleConfig` for a module that owns a loader.
+ *
+ * @deprecated Declare the loader with `createLoader` from `@fransek/start/api`,
+ * in a file of its own. A route calling `Module.loader` keeps the whole module
+ * in the bundle every page loads.
+ */
 export interface ModuleConfigWithLoader<
   TArgs extends unknown[],
   TData,
 > extends ModuleConfig {
-  /**
-   * The module's API client function for its initial data. Exposed as
-   * `Module.loader`, for the route's loader to call, resolving to a
-   * `LoaderResult` the router can carry from the server to the browser. The
-   * shell's retry reloads the route rather than calling this, because only the
-   * route knows the arguments.
-   */
+  /** The module's API client function, exposed as `Module.loader`. */
   loader: (...args: TArgs) => Promise<Result<TData, AppError>>;
-  /**
-   * Caches the loader in the browser, so `Module.loader` hands back the promise
-   * it already has — per arguments, for `maxAge` ms — and a page returned to
-   * renders without waiting. Omitted, every call loads.
-   */
-  cache?: ModuleCache<TArgs>;
+  /** As `createLoader`'s `cache`. */
+  cache?: LoaderCache<TArgs>;
 }
 
-export interface ModuleCache<TArgs extends unknown[] = never[]> {
-  maxAge: number;
-  /**
-   * What the data is about, as the app's own tag strings: fixed, or worked out
-   * from the loader's arguments to name the one user or scope it is for. A
-   * write elsewhere calls `invalidateTags` with what it changed, and an entry
-   * sharing a tag is dropped — so list every subject the data shows, not only
-   * its main one.
-   */
-  tags?: readonly string[] | ((...args: TArgs) => readonly string[]);
-}
-
-// A loader resolves to a `Result`, and its failures stay values. Caching one
-// would hand the shell's retry the same failure back.
-const isFailure = (value: unknown) => Array.isArray(value) && value[0] != null;
+/** @deprecated Use `LoaderCache` from `@fransek/start/api`. */
+export type ModuleCache<TArgs extends unknown[] = never[]> = LoaderCache<TArgs>;
 
 // What the component is handed while a retry waits for the router. It never
 // settles, so whatever reads the data suspends where it reads it, as it did on
@@ -85,22 +68,11 @@ interface Retry {
 }
 
 /**
- * Wraps a component in a module shell (error boundary, context, suspense) and
- * exposes the config's loader as `Module.loader`. A module created without one
- * has no `loader` property, so reaching for it is a type error.
+ * The module shell, with the config's loader exposed as `Module.loader`.
  *
- * A page starts the loader and passes the promise down un-awaited, so the
- * module suspends on its own while the rest of the page renders. The shell's
- * retry reloads the route, so the page writes the loader call once:
- *
- * @example
- * // src/modules/todos/todos.tsx
- * export default createModule(Todos, { loader: client.getTodos });
- *
- * // src/routes/$locale/index.tsx
- * loader: () => ({ todos: Todos.loader() }),
- * // …
- * <Todos data={todos} />
+ * @deprecated Declare the loader with `createLoader` from `@fransek/start/api`,
+ * in a file of its own. A route calling `Module.loader` keeps the whole module
+ * in the bundle every page loads.
  */
 export function createModule<
   TProps extends ModuleProps<React.ElementType> & {
@@ -114,7 +86,26 @@ export function createModule<
 ): ModuleComponent<TProps & ModuleConfig> & {
   loader: (...args: TArgs) => Promise<LoaderResult<TData>>;
 };
-/** No loader, so the module has no `loader` property. */
+/**
+ * Wraps a component in a module shell: error boundary, context, suspense.
+ *
+ * A page starts the module's loader and passes the promise down un-awaited, so
+ * the module suspends on its own while the rest of the page renders. The
+ * shell's retry reloads the route, because only the route knows the loader's
+ * arguments, so the page writes the loader call once:
+ *
+ * @example
+ * // src/modules/todos/todos.tsx
+ * export default createModule(Todos);
+ *
+ * // src/modules/todos/lib/loader.ts
+ * export const loadTodos = createLoader(client.getTodos);
+ *
+ * // src/routes/$locale/index.tsx
+ * loader: () => ({ todos: loadTodos() }),
+ * // …
+ * <Todos data={todos} />
+ */
 export function createModule<TProps extends ModuleProps<React.ElementType>>(
   Component: React.ComponentType<TProps>,
   config?: ModuleConfig,
@@ -128,7 +119,7 @@ export function createModule<
   Component: React.ComponentType<TProps>,
   config: ModuleConfig & {
     loader?: (...args: never[]) => Promise<Result<TData, AppError>>;
-    cache?: ModuleCache;
+    cache?: LoaderCache;
   } = {},
 ) {
   const {
@@ -138,16 +129,7 @@ export function createModule<
     errorFallback: defaultErrorFallback,
   } = config;
 
-  const uncachedLoader =
-    clientLoader &&
-    ((...args: never[]) => clientLoader(...args).then(toLoaderResult));
-  const loader =
-    uncachedLoader && cache
-      ? cachePromises(uncachedLoader, {
-          ...cache,
-          shouldCache: (value) => !isFailure(value),
-        })
-      : uncachedLoader;
+  const loader = clientLoader && createLoader(clientLoader, { cache });
 
   function Module(props: TProps & ModuleConfig) {
     const router = useRouter();
@@ -167,9 +149,9 @@ export function createModule<
     const deferredData = useDeferredValue(props.data);
 
     function reload() {
-      // Without a loader the failure is not in the data, and clearing the
-      // boundary is the whole retry.
-      if (!loader) return;
+      // Without data the failure is not in it, and clearing the boundary is the
+      // whole retry.
+      if (!("data" in props)) return;
 
       const attempt: Retry = { from: props.data, settled: false, done: false };
       setRetry(attempt);

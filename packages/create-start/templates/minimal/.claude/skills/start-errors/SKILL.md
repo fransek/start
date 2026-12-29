@@ -123,7 +123,7 @@ exists.
    report it again.
 5. **Loader** data must survive the server-to-browser trip, so a module's
    loader resolves to a `LoaderResult` (the failure as its plain `response()`);
-   `createModule` does that conversion, and `toLoaderResult` does it by hand.
+   `createLoader` does that conversion, and `toLoaderResult` does it by hand.
    `useData(data)` rebuilds the `AppError` in the view; `useDataOrThrow(data)`
    throws it to the module's error boundary.
 6. **View** decides what a failure looks like:

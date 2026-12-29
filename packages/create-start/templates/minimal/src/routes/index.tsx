@@ -3,12 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import z from "zod";
 import GettingStarted from "../modules/getting-started/getting-started";
 import Greeting from "../modules/greeting/greeting";
+import { loadGreeting } from "../modules/greeting/lib/loader";
 
 export const Route = createFileRoute("/")({
   validateSearch: z.object({ name: z.string().optional() }),
   loaderDeps: ({ search }) => ({ name: search.name ?? "world" }),
   // Not awaited: the greeting suspends on its own while the rest renders.
-  loader: ({ deps }) => ({ greeting: Greeting.loader(deps.name) }),
+  loader: ({ deps }) => ({ greeting: loadGreeting(deps.name) }),
   head: (ctx) =>
     seo(ctx, {
       title: { en: "Home" },

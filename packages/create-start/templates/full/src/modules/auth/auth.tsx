@@ -12,18 +12,13 @@ import { Card } from "@fransek/ui/card";
 import { cn, mergeProps } from "@fransek/ui/utils";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useStore } from "dharma-react/useStore";
-import client from "./lib/client";
+import type { AuthMode } from "./lib/auth-modes";
+import type { loadAuthFeatures } from "./lib/loader";
 import { authSchema } from "./lib/schemas";
 import { authStore, setEmail, setName, setPassword, submit } from "./lib/store";
 import { useAuthTranslations } from "./lib/translations";
 
-export const authModes = ["sign-in", "sign-up", "forgot-password"] as const;
-export type AuthMode = (typeof authModes)[number];
-
-export interface AuthProps extends ModuleProps<
-  "div",
-  typeof client.getFeatures
-> {
+export interface AuthProps extends ModuleProps<"div", typeof loadAuthFeatures> {
   /** The form to show. The page keeps it in the URL, so each has its own link. */
   mode: AuthMode;
   /**
@@ -192,9 +187,4 @@ function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
   );
 }
 
-export default createModule(Auth, {
-  loader: client.getFeatures,
-  // Worked out from the deployment's environment, so they cannot change while
-  // the page is open; without this a hover's preload and the click each asked.
-  cache: { maxAge: Infinity },
-});
+export default createModule(Auth);

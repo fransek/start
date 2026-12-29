@@ -47,7 +47,7 @@ travels from a database driver to a rendered message.
 Two paths lead into a module's server side, and both go through the API:
 
 - **Initial data** runs page → loader → API server → controller → service.
-  The loader is one of the module's API client functions, and the page starts
+  The loader wraps one of the module's API client functions, and the page starts
   it itself, so data is on its way before the module renders.
 - **Interaction** runs view → state → API client → API server → controller →
   service. Everything the user does after the first render takes this path.
@@ -231,7 +231,8 @@ src/modules/<name>/
 ├── lib/                  Client-side layers
 │   ├── translations.ts     Content
 │   ├── store.ts            State
-│   ├── client.ts           API client, the loader among its functions
+│   ├── client.ts           API client
+│   ├── loader.ts           Loaders, for the page to start
 │   └── schemas.ts          Form schemas, for a module with no controller
 └── server/               Server-side layers
     ├── controller.ts       Controller
@@ -323,12 +324,20 @@ browser SDK belongs here too, wrapped the same way.
 
 ### Loader
 
-One of the API client's functions: the one that fetches the module's initial
-data, from a `GET` route on the module's controller. The module hands it to
-`createModule`, which exposes it to pages as `Module.loader`, so a page never
-imports it separately. Either way it runs, it is a request to the controller,
-so the input is validated, the viewer comes from the session, and a failure
-has a status like any other call's.
+`lib/loader.ts`. The API client function that fetches the module's initial
+data, from a `GET` route on the module's controller, wrapped with
+`createLoader` from `@fransek/start/api`. That makes a failure safe to carry
+from the server to the browser, and optionally caches the result. Either way
+it runs, it is a request to the controller, so the input is validated, the
+viewer comes from the session, and a failure has a status like any other
+call's.
+
+**A loader has a file of its own, apart from the view.** Pages are split into
+chunks, but their loaders stay in the bundle every visitor downloads, along
+with everything a loader's file imports. A loader in the view's file would
+take the whole module with it, so that bundle would grow with every feature.
+From the view's file, a page imports only the view; anything else it needs
+from a module comes from `lib/`.
 
 ### Controller
 

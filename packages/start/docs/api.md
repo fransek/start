@@ -185,8 +185,27 @@ function Todos() {
 - `LoaderData<typeof loader>` is the prop type for a component handed a
   loader's result or its promise.
 
-[Modules](module.md) wrap this pattern: `createModule` turns an API client
-function into a route loader and a component that reads it.
+### `createLoader`
+
+`createLoader(fn, options?)` turns an API client function into a route loader:
+it calls `fn` and passes the result through `toLoaderResult`.
+
+```ts
+// src/modules/todos/lib/loader.ts
+import { createLoader } from "@fransek/start/api";
+
+export const loadTodos = createLoader(getTodos, {
+  cache: { maxAge: 60_000, tags: ["todos"] },
+});
+```
+
+`cache` keeps results in the browser per arguments, for `maxAge` ms, until a
+tag is invalidated (see [Caching](cache.md)). `tags` is a list, or a function of
+the loader's arguments. Failures are never kept. Without `cache`, every call
+loads.
+
+Declare loaders apart from components; [Modules](module.md) says why, and wraps
+the component that reads the data.
 
 ## Other exports
 
