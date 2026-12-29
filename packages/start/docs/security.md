@@ -33,11 +33,38 @@ strict-origin-when-cross-origin`, a `Permissions-Policy` denying the camera,
 
 The policy runs only scripts carrying the response's nonce, or loaded by one
 that does (`'strict-dynamic'`). It allows PostHog only with
-[analytics](analytics.md) on, Google Fonts for styles and fonts, images from
+[analytics](analytics.md) on, styles and fonts from the app itself, images from
 any HTTPS source, and no framing. On a Vercel preview it lists the toolbar's
 hosts instead of using `'strict-dynamic'`, since the toolbar is injected
 without the nonce. `contentSecurityPolicy(nonce, preview?)` returns the policy
 string on its own.
+
+### Fonts
+
+Bundle fonts with the app, for example with [Fontsource](https://fontsource.org),
+as the templates do in `src/styles.css`. The policy blocks a font service such as
+Google Fonts, which would also be sent every visitor's IP address. To allow one
+anyway, add its hosts in [`onResponse`](server.md#changing-the-response):
+
+```ts
+export default createStartEntry({
+  app,
+  onResponse(response) {
+    const policy = response.headers.get("Content-Security-Policy");
+    if (policy) {
+      response.headers.set(
+        "Content-Security-Policy",
+        policy
+          .replace("style-src", "style-src https://fonts.googleapis.com")
+          .replace("font-src", "font-src https://fonts.gstatic.com"),
+      );
+    }
+    return response;
+  },
+});
+```
+
+### Under the dev server
 
 The policy is left out under `vite dev`, whose client injects inline scripts
 no nonce reaches. Test it against a production build.

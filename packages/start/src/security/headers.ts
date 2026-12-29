@@ -47,19 +47,12 @@ export function contentSecurityPolicy(
     "script-src": preview
       ? [`'nonce-${nonce}'`, "'self'", ...posthog, VERCEL_LIVE]
       : [`'nonce-${nonce}'`, "'strict-dynamic'", "https:", "'unsafe-inline'"],
-    // Google Fonts, for the `@import` at the top of `src/styles.css`.
-    "style-src": [
-      "'self'",
-      "'unsafe-inline'",
-      "https://fonts.googleapis.com",
-      ...toolbar,
-    ],
+    "style-src": ["'self'", "'unsafe-inline'", ...toolbar],
     // Profile pictures are whatever URL a user's account holds.
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "font-src": [
       "'self'",
       "data:",
-      "https://fonts.gstatic.com",
       ...(preview ? [VERCEL_LIVE, "https://assets.vercel.com"] : []),
     ],
     "connect-src": [
