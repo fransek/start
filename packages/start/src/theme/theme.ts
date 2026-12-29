@@ -3,6 +3,9 @@ import type { ThemeMode } from "../config/config";
 
 export type { ThemeMode };
 
+/** The theme on screen: a mode with `auto` resolved to the system's. */
+export type Theme = Exclude<ThemeMode, "auto">;
+
 const STORAGE_KEY = "theme";
 const MODES: readonly ThemeMode[] = ["light", "dark", "auto"];
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -34,14 +37,19 @@ export function writeStoredThemeMode(mode: ThemeMode) {
   }
 }
 
+/** The theme `mode` shows: itself, or the system's under `auto`. */
+export function resolveThemeMode(mode: ThemeMode): Theme {
+  if (mode !== "auto") return mode;
+  return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
+}
+
 /**
  * Puts the document in `mode`: the `light` or `dark` class the stylesheet
  * keys on, `data-theme` for a picked mode, `color-scheme` for native controls,
  * and the browser's own colour.
  */
 export function applyThemeMode(mode: ThemeMode) {
-  const prefersDark = window.matchMedia(DARK_QUERY).matches;
-  const resolved = mode === "auto" ? (prefersDark ? "dark" : "light") : mode;
+  const resolved = resolveThemeMode(mode);
   const root = document.documentElement;
 
   root.classList.remove("light", "dark");
@@ -67,11 +75,15 @@ export function applyThemeMode(mode: ThemeMode) {
 
 /**
  * Reapplies `auto` whenever the system's scheme changes, for as long as the
- * visitor has not picked one. Returns the unsubscribe, for an effect.
+ * visitor has not picked one, then calls `onFollow`. Returns the unsubscribe,
+ * for an effect.
  */
-export function followSystemTheme() {
+export function followSystemTheme(onFollow?: () => void) {
   const media = window.matchMedia(DARK_QUERY);
-  const onChange = () => applyThemeMode("auto");
+  const onChange = () => {
+    applyThemeMode("auto");
+    onFollow?.();
+  };
 
   media.addEventListener("change", onChange);
   return () => media.removeEventListener("change", onChange);

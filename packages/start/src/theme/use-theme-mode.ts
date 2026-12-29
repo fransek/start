@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from "react";
 import type { ThemeMode } from "../config/config";
+import type { Theme } from "./theme";
 import {
   applyThemeMode,
   followSystemTheme,
   readStoredThemeMode,
+  resolveThemeMode,
   writeStoredThemeMode,
 } from "./theme";
 
@@ -12,12 +14,16 @@ let current: ThemeMode | null = null;
 let stopFollowing: (() => void) | undefined;
 const listeners = new Set<() => void>();
 
+const notify = () => listeners.forEach((listener) => listener());
+
 function activate(mode: ThemeMode) {
   current = mode;
   applyThemeMode(mode);
   stopFollowing?.();
   stopFollowing =
-    mode === "auto" && listeners.size > 0 ? followSystemTheme() : undefined;
+    mode === "auto" && listeners.size > 0
+      ? followSystemTheme(notify)
+      : undefined;
 }
 
 function subscribe(listener: () => void) {
@@ -37,12 +43,14 @@ function subscribe(listener: () => void) {
 
 const getSnapshot = () => (current ??= readStoredThemeMode());
 
+const getThemeSnapshot = () => resolveThemeMode(getSnapshot());
+
 const getServerSnapshot = () => null;
 
 function setThemeMode(mode: ThemeMode) {
   writeStoredThemeMode(mode);
   activate(mode);
-  listeners.forEach((listener) => listener());
+  notify();
 }
 
 /**
@@ -61,4 +69,27 @@ export function useThemeMode(): readonly [
 ] {
   const mode = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   return [mode, setThemeMode];
+}
+
+/**
+ * The theme on screen, `light` or `dark`, and a setter that applies and stores
+ * a pick: `useThemeMode` for a switch without a system option.
+ *
+ * Until the visitor picks one, a default mode of `auto` shows the system's
+ * theme and follows it as it changes. Setting the theme already on screen is
+ * still a pick, and stops that.
+ *
+ * It is `null` on the server and while hydrating, and shares its state with
+ * `useThemeMode`.
+ */
+export function useTheme(): readonly [
+  theme: Theme | null,
+  setTheme: (theme: Theme) => void,
+] {
+  const theme = useSyncExternalStore(
+    subscribe,
+    getThemeSnapshot,
+    getServerSnapshot,
+  );
+  return [theme, setThemeMode];
 }

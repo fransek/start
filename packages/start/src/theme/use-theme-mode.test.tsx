@@ -3,7 +3,7 @@ import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import config from "../app/config";
-import { useThemeMode } from "./use-theme-mode";
+import { useTheme, useThemeMode } from "./use-theme-mode";
 
 const root = document.documentElement;
 
@@ -143,5 +143,72 @@ describe("useThemeMode", () => {
 
     const { result } = renderHook(() => useThemeMode());
     expect(result.current[0]).toBe("dark");
+  });
+});
+
+describe("useTheme", () => {
+  beforeEach(() => {
+    window.localStorage.setItem("theme", "auto");
+  });
+
+  it("resolves auto to the system's theme, and follows it", () => {
+    system.setDark(true);
+    const { result } = renderHook(() => useTheme());
+    expect(result.current[0]).toBe("dark");
+
+    act(() => system.setDark(false));
+    expect(result.current[0]).toBe("light");
+    expect(system.listeners.size).toBe(1);
+  });
+
+  it("returns a picked theme over the system's", () => {
+    window.localStorage.setItem("theme", "light");
+    system.setDark(true);
+    const { result } = renderHook(() => useTheme());
+    expect(result.current[0]).toBe("light");
+  });
+
+  it("stores a pick that matches the theme on screen, and stops following", () => {
+    const { result } = renderHook(() => useTheme());
+    expect(result.current[0]).toBe("light");
+
+    act(() => result.current[1]("light"));
+    expect(window.localStorage.getItem("theme")).toBe("light");
+
+    act(() => system.setDark(true));
+    expect(result.current[0]).toBe("light");
+    expect(root.classList.contains("light")).toBe(true);
+  });
+
+  it("shares its state with useThemeMode", () => {
+    const theme = renderHook(() => useTheme());
+    const mode = renderHook(() => useThemeMode());
+
+    act(() => theme.result.current[1]("dark"));
+    expect(mode.result.current[0]).toBe("dark");
+
+    act(() => mode.result.current[1]("auto"));
+    expect(theme.result.current[0]).toBe("light");
+  });
+
+  it("is null on the server and while hydrating, then the theme", () => {
+    system.setDark(true);
+    const seen: unknown[] = [];
+    function CurrentTheme() {
+      const [theme] = useTheme();
+      seen.push(theme);
+      return <p>{String(theme)}</p>;
+    }
+
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<CurrentTheme />);
+    expect(container.textContent).toBe("null");
+
+    seen.length = 0;
+    const onRecoverableError = vi.fn();
+    render(<CurrentTheme />, { container, hydrate: true, onRecoverableError });
+    expect(seen[0]).toBeNull();
+    expect(container.textContent).toBe("dark");
+    expect(onRecoverableError).not.toHaveBeenCalled();
   });
 });

@@ -63,10 +63,46 @@ and stores it in `localStorage`.
   as a component that calls the hook is mounted. If the switcher only renders in
   a menu, call the hook in the layout as well.
 
-## Without the hook
+## A switcher without a system option
 
-What `useThemeMode` is built from, for code outside React. A mode applied this
-way does not update the hook's callers.
+`useThemeMode()` returns `auto` until the visitor picks, which a switcher with
+only light and dark has no option for. `useTheme()` returns the theme on screen
+instead:
+
+```tsx
+import type { Theme } from "@fransek/start/theme";
+import { useTheme } from "@fransek/start/theme";
+
+const THEMES: Theme[] = ["light", "dark"];
+
+function ThemeSwitcher() {
+  const [theme, setTheme] = useTheme();
+
+  return THEMES.map((option) => (
+    <button
+      key={option}
+      aria-pressed={option === theme}
+      onClick={() => setTheme(option)}
+    >
+      {option}
+    </button>
+  ));
+}
+```
+
+- With `theme.defaultMode` set to `auto`, a new visitor gets the system's theme
+  and follows it as it changes, until they pick one.
+- Setting the theme already on screen is a pick too: it is stored, and the page
+  stops following the system. A `ToggleGroup` reports a press on its active
+  item as an empty value, so pass the current theme on for it:
+  `onValueChange={(value) => { const next = value.at(0) ?? theme; if (next) setTheme(next); }}`.
+- It is `null` on the server and while hydrating, and shares its state with
+  `useThemeMode()`.
+
+## Without the hooks
+
+What the hooks are built from, for code outside React. A mode applied this way
+does not update their callers.
 
 - `readStoredThemeMode()`: the visitor's pick, or the default. The default on
   the server.
@@ -74,6 +110,8 @@ way does not update the hook's callers.
 - `applyThemeMode(mode)`: puts the document in a mode: the `light` or `dark`
   class, `data-theme` for a picked mode, `color-scheme`, and the
   `theme-color` tags.
-- `followSystemTheme()`: reapplies `auto` when the system's scheme changes, and
-  returns the unsubscribe, for an effect.
+- `resolveThemeMode(mode)`: the theme a mode shows, `light` or `dark`. Browser
+  only.
+- `followSystemTheme(onFollow?)`: reapplies `auto` when the system's scheme
+  changes, then calls `onFollow`. Returns the unsubscribe, for an effect.
 - `themeInitScript`: the script `ThemeHead` renders, as a string.
