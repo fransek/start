@@ -1,5 +1,11 @@
 # @fransek/start
 
+## 0.12.1
+
+### Patch Changes
+
+- [#103](https://github.com/fransek/start/pull/103) [`cc493f4`](https://github.com/fransek/start/commit/cc493f46cec47d4f30b5fdaf5c2c832bea437f03) Thanks [@fransek](https://github.com/fransek)! - With `analytics.requireConsent`, PostHog no longer starts in the browser until the visitor answers the consent prompt. Before, it captured no events but still requested its config and feature flags, with a random id for the visitor. A visitor who refuses is no longer identified either: when signed in, their id, name and email were still sent. Apps need no change.
+
 ## 0.12.0
 
 ### Minor Changes
