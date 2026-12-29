@@ -27,7 +27,6 @@ if (typeof window !== "undefined" && clientEnv.VITE_POSTHOG_KEY) {
           api_host: clientEnv.VITE_POSTHOG_HOST || "https://us.i.posthog.com",
         }),
     person_profiles: "identified_only",
-    capture_pageview: false,
     defaults: "2025-11-30",
     // The password-reset page is opened with `?token=`, a live credential, in
     // its URL. It is stripped once read, but anything captured before that

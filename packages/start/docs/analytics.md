@@ -98,9 +98,10 @@ start({ analyticsProxy: "/api/hello" }); // or `false`
   once PostHog loads, [`useReloadSession`](auth.md#in-components) identifies
   one who has just signed in, and `signOut` resets the identity. Server events
   use the visitor's distinct id from the PostHog cookie.
+- **Page views.** PostHog records one on the first load and one on every
+  navigation after it, along with page leaves.
 
-Page views are not captured automatically (`capture_pageview: false`), and
-personal data properties are masked, along with any `token` property.
+Personal data in URLs is masked, along with any `token` parameter.
 
 ## Leaving out a route
 
