@@ -24,17 +24,18 @@ export default defineConfig({
 
 Add it before `tanstackStart()`. Paths are relative to the Vite root.
 
-| Option              | Default                                                     | What it does                                                                                  |
-| ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `config`            | `start.config.ts`                                           | The config, built with `defineConfig`. Required.                                              |
-| `translations`      | `start.translations.ts`, or English when it is missing      | The package's own strings, per locale. See [Translations](#translations).                     |
-| `dbSchema`          | `src/db/schema.ts`, else `src/db/schema/index.ts`, or empty | The Drizzle schema, a file or a directory with an `index.ts`. See [Database](db.md).          |
-| `components`        | `src/start.components.tsx`, or none when it is missing      | Replacements for the package's components. See [Swapping components](#swapping-components).   |
-| `envServer`         | `src/start.env.ts`, or none when it is missing              | The app's own server variables. See [Environment](env.md#your-own-variables).                 |
-| `envClient`         | `src/start.env-client.ts`, or none when it is missing       | The app's own `VITE_` variables. See [Environment](env.md#your-own-variables).                |
-| `auth`              | `false`                                                     | Turns on [auth](auth.md). Needs a schema file with the Better Auth tables.                    |
-| `analytics`         | on when `POSTHOG_KEY` or `VITE_POSTHOG_KEY` is set at build | Turns on [analytics](analytics.md).                                                           |
-| `claimableDatabase` | on when auth is on or the schema file exists                | Creates a claimable Neon database in dev when `DATABASE_URL` is unset. See [Database](db.md). |
+| Option              | Default                                                     | What it does                                                                                        |
+| ------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `config`            | `start.config.ts`                                           | The config, built with `defineConfig`. Required.                                                    |
+| `translations`      | `start.translations.ts`, or English when it is missing      | The package's own strings, per locale. See [Translations](#translations).                           |
+| `dbSchema`          | `src/db/schema.ts`, else `src/db/schema/index.ts`, or empty | The Drizzle schema, a file or a directory with an `index.ts`. See [Database](db.md).                |
+| `components`        | `src/start.components.tsx`, or none when it is missing      | Replacements for the package's components. See [Swapping components](#swapping-components).         |
+| `envServer`         | `src/start.env.ts`, or none when it is missing              | The app's own server variables. See [Environment](env.md#your-own-variables).                       |
+| `envClient`         | `src/start.env-client.ts`, or none when it is missing       | The app's own `VITE_` variables. See [Environment](env.md#your-own-variables).                      |
+| `auth`              | `false`                                                     | Turns on [auth](auth.md). Needs a schema file with the Better Auth tables.                          |
+| `analytics`         | on when `POSTHOG_KEY` or `VITE_POSTHOG_KEY` is set at build | Turns on [analytics](analytics.md).                                                                 |
+| `analyticsProxy`    | `/api/relay`                                                | The path the browser reaches PostHog through, or `false`. See [Analytics](analytics.md#adblockers). |
+| `claimableDatabase` | on when auth is on or the schema file exists                | Creates a claimable Neon database in dev when `DATABASE_URL` is unset. See [Database](db.md).       |
 
 A file named explicitly must exist; a default that is missing falls back as
 the table says. A feature left off is replaced by a stand-in that imports

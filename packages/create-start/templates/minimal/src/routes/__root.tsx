@@ -1,3 +1,4 @@
+import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import { useLocale } from "@fransek/start/i18n";
 import { ErrorBoundary, Suspense } from "@fransek/start/module";
 import { getOrigin } from "@fransek/start/seo";
@@ -23,6 +24,15 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: "stylesheet", href: appCss },
+      // Otherwise found only once the stylesheet has loaded. The other
+      // character sets load when a page uses them.
+      {
+        rel: "preload",
+        href: interFont,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
       // The files in `public/`, which an app replaces under the same names.
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       {

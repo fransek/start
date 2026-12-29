@@ -31,6 +31,7 @@ const SKIP = new Set([
   "app/features.ts",
   "app/server-features.ts",
   "auth/grant-admin.ts",
+  "vite/analytics-proxy.ts",
   "env/check.ts",
   "env/combine.ts",
   "env/problems.ts",

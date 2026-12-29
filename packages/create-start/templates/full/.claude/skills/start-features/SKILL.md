@@ -162,6 +162,11 @@ Setting a key at build is what turns it on: a build without one leaves
 PostHog out of the bundle entirely. `start({ analytics: true | false })`
 overrides that either way.
 
+The browser reaches PostHog through `/api/relay` on the app's own domain, so
+adblockers do not drop events. `start()` adds the Nitro route rules for it;
+don't add a rewrite or a route. `start({ analyticsProxy: "/api/other" })` changes
+the path, and `analyticsProxy: false` sends to PostHog directly.
+
 To hold browser analytics until a visitor consents (a cookie banner), set
 `analytics: { requireConsent: true }` in `start.config.ts`, show the app's own
 prompt, and pass the answer to `setAnalyticsConsent(granted)` from

@@ -32,6 +32,13 @@ describe("contentSecurityPolicy", () => {
     }
   });
 
+  it("loads styles and fonts only from the app itself", () => {
+    const directives = contentSecurityPolicy("n", false).split("; ");
+
+    expect(directives).toContain("style-src 'self' 'unsafe-inline'");
+    expect(directives).toContain("font-src 'self' data:");
+  });
+
   it("lets the Vercel toolbar load on a preview", () => {
     const policy = contentSecurityPolicy("abc123", true);
     const scripts = policy
