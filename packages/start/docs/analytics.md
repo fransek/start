@@ -119,6 +119,15 @@ the browser until the visitor answers a prompt the app shows. Pass the answer to
 The server's `api_request` and error events are not held back. They carry no
 visitor's id until PostHog has set its cookie.
 
+## Debugging events
+
+In development and on preview deployments, `window.posthog` is the running
+client, for the console and for PostHog's browser extensions. With
+`requireConsent` it is set once the visitor has answered.
+
+Anywhere, production included, `localStorage.setItem("ph_debug", "true")` and a
+reload make PostHog log every event to the console.
+
 ## Leaving out a route
 
 `createAnalyticsMiddleware({ skip })` is `analyticsMiddleware` with a function

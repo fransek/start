@@ -7,6 +7,8 @@ import { answerConsent, startPostHog } from "./init";
 vi.mock("../env/client", () => ({
   clientEnv: { VITE_POSTHOG_KEY: "phc_test" },
 }));
+const deployment = vi.hoisted(() => ({ deploymentEnv: "production" }));
+vi.mock("../env/deployment", () => deployment);
 vi.mock("../app/config", () => ({ default: {} }));
 vi.mock("../app/features", () => ({ getClientUser: vi.fn() }));
 vi.mock("posthog-js", () => ({
@@ -28,7 +30,9 @@ beforeEach(() => {
   status = "pending";
   stored = {};
   posthog.__loaded = false;
+  deployment.deploymentEnv = "production";
   config.analytics = { requireConsent: true };
+  vi.stubGlobal("window", {});
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored[key] ?? null,
   });
@@ -101,6 +105,28 @@ describe("startPostHog", () => {
 
     expect(posthog.init).toHaveBeenCalledOnce();
     expect(posthog.identify).not.toHaveBeenCalled();
+  });
+});
+
+describe("window.posthog", () => {
+  it.each(["development", "preview"])("is set in %s", (env) => {
+    deployment.deploymentEnv = env;
+    answerConsent(true);
+
+    expect(window).toHaveProperty("posthog", posthog);
+  });
+
+  it("is not set in production", () => {
+    answerConsent(true);
+
+    expect(window).not.toHaveProperty("posthog");
+  });
+
+  it("is not set before the visitor's answer", () => {
+    deployment.deploymentEnv = "development";
+    startPostHog();
+
+    expect(window).not.toHaveProperty("posthog");
   });
 });
 

@@ -3,6 +3,7 @@ import { analyticsProxy } from "virtual:@fransek/start/enabled-features";
 import config from "../app/config";
 import { getClientUser } from "../app/features";
 import { clientEnv } from "../env/client";
+import { deploymentEnv } from "../env/deployment";
 import { EVENTS } from "../vite/analytics-proxy";
 
 /** Where PostHog keeps the visitor's answer: its own default, spelled out. */
@@ -62,6 +63,12 @@ function init() {
     }),
     loaded: () => void identifyCurrentUser(),
   });
+
+  // Only PostHog's script tag sets this, and its browser extensions look for
+  // it. Left out in production, where nothing should come to rely on it.
+  if (deploymentEnv !== "production") {
+    Object.assign(window, { posthog });
+  }
 }
 
 /**
