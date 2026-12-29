@@ -115,8 +115,8 @@ export function toLoaderResult<TResult extends AnyAppResult>(
 }
 
 /**
- * What a route may hand a module whose loader is `T`, an API client function:
- * its result, or the promise for it. Awaiting blocks the route on the data;
+ * What a route may hand a module whose loader is `T`, from `createLoader`: its
+ * result, or the promise for it. Awaiting blocks the route on the data;
  * passing the promise through lets the module suspend while the rest of the
  * page renders.
  */

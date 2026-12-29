@@ -8,7 +8,7 @@ import {
 import z from "zod";
 import Auth from "../../modules/auth/auth";
 import { authModes } from "../../modules/auth/lib/auth-modes";
-import { loadFeatures } from "../../modules/auth/lib/loader";
+import { loadAuthFeatures } from "../../modules/auth/lib/loader";
 
 const searchSchema = z.object({
   // Anything else, a typo in a shared link included, opens the sign-in form.
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/$locale/sign-in")({
   },
   // Awaited, unlike most loaders: the form's links depend on it, and it is
   // small enough that showing the form a moment later beats a spinner.
-  loader: async () => ({ features: await loadFeatures() }),
+  loader: async () => ({ features: await loadAuthFeatures() }),
   head: (ctx) =>
     seo(ctx, {
       title: { en: "Sign in" },

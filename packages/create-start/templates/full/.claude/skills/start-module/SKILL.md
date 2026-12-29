@@ -227,6 +227,10 @@ import client from "./client";
 export const loadNotes = createLoader(client.getNotes);
 ```
 
+Name it after what it loads, specifically enough to read well in a page beside
+other modules' loaders: `loadAuthFeatures`, not `loadFeatures`. The view types
+its `data` with `typeof loadNotes`, through a type-only import.
+
 **Keep it out of the view's file.** The router splits a page's component into
 a chunk of its own but leaves its loader in the bundle every visitor
 downloads, with everything the loader's file imports. A loader declared in
@@ -283,9 +287,10 @@ import { useRouter } from "@tanstack/react-router";
 import type { SubmitEvent } from "react";
 import { useState } from "react";
 import client from "./lib/client";
+import type { loadNotes } from "./lib/loader";
 import { useNotesTranslations } from "./lib/translations";
 
-export type NotesProps = ModuleProps<"section", typeof client.getNotes>;
+export type NotesProps = ModuleProps<"section", typeof loadNotes>;
 
 function Notes({ data, ...props }: NotesProps) {
   const t = useNotesTranslations();

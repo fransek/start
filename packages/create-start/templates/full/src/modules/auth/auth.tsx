@@ -13,15 +13,12 @@ import { cn, mergeProps } from "@fransek/ui/utils";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useStore } from "dharma-react/useStore";
 import type { AuthMode } from "./lib/auth-modes";
-import type client from "./lib/client";
+import type { loadAuthFeatures } from "./lib/loader";
 import { authSchema } from "./lib/schemas";
 import { authStore, setEmail, setName, setPassword, submit } from "./lib/store";
 import { useAuthTranslations } from "./lib/translations";
 
-export interface AuthProps extends ModuleProps<
-  "div",
-  typeof client.getFeatures
-> {
+export interface AuthProps extends ModuleProps<"div", typeof loadAuthFeatures> {
   /** The form to show. The page keeps it in the URL, so each has its own link. */
   mode: AuthMode;
   /**

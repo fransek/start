@@ -4,7 +4,7 @@ import type { LoaderData } from "../api/loader-data";
 
 /**
  * The props every module and component accepts. Given the module's loader as
- * `TLoader` (`typeof client.getTodos`), it adds the `data` prop that
+ * `TLoader` (`typeof loadTodos`), it adds the `data` prop that
  * `createModule` hands the loader's result through, typed as `LoaderData`.
  */
 export type ModuleProps<

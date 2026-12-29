@@ -15,9 +15,9 @@ the package renders everywhere else.
 // src/modules/todos/todos.tsx
 import { useData } from "@fransek/start/api";
 import { createModule, type ModuleProps } from "@fransek/start/module";
-import { getTodos } from "./api";
+import type { loadTodos } from "./lib/loader";
 
-type TodosProps = ModuleProps<"section", typeof getTodos>;
+type TodosProps = ModuleProps<"section", typeof loadTodos>;
 
 function Todos({ data, ...props }: TodosProps) {
   const [error, todos] = useData(data);
@@ -86,7 +86,7 @@ and decides only where it goes:
 
 ```tsx
 // src/modules/todos/todos.tsx
-type TodosProps = ModuleProps<"section", typeof getTodos> & {
+type TodosProps = ModuleProps<"section", typeof loadTodos> & {
   sidebar?: ReactNode;
 };
 
@@ -216,7 +216,7 @@ and the package's own otherwise:
 
 - `ModuleProps<TElement, TLoader?>`: what every module and component
   accepts: `className`, `data-testid`, `data-analyticsid` and `ref`. Given
-  the module's loader (`typeof getTodos`), it also has the `data` prop,
+  the module's loader (`typeof loadTodos`), it also has the `data` prop,
   typed `LoaderData<TLoader>`.
 - `ComponentProps<TElement>`: `ModuleProps` plus everything the element
   accepts, for a presentational component that stands in for one.

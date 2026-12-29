@@ -8,13 +8,13 @@ import { Alert } from "@fransek/ui/alert";
 import { Button } from "@fransek/ui/button";
 import { mergeProps } from "@fransek/ui/utils";
 import { useState } from "react";
-import type client from "./lib/client";
+import type { loadGreeting } from "./lib/loader";
 import { useGreetingTranslations } from "./lib/translations";
 import { greetingQuerySchema, MAX_NAME_LENGTH } from "./server/schemas";
 
 export interface GreetingProps extends ModuleProps<
   "section",
-  typeof client.getGreeting
+  typeof loadGreeting
 > {
   /** Asks for a greeting for another name; the page owns the URL it lives in. */
   onGreet: (name: string) => void;

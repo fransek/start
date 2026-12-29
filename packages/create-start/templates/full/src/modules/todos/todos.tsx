@@ -14,12 +14,12 @@ import { cn, mergeProps } from "@fransek/ui/utils";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "dharma-react/useStore";
 import { ListTodo, Trash2 } from "lucide-react";
-import type client from "./lib/client";
+import type { loadTodos } from "./lib/loader";
 import { useTodosStore } from "./lib/store";
 import { useTodosTranslations } from "./lib/translations";
 import { createTodoSchema, MAX_TODO_LENGTH } from "./server/schemas";
 
-export type TodosProps = ModuleProps<"div", typeof client.getTodos>;
+export type TodosProps = ModuleProps<"div", typeof loadTodos>;
 
 function Todos({ data, ...props }: TodosProps) {
   const user = useSession();
