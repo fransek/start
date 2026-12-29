@@ -73,6 +73,26 @@ promises, so that pull request needs a changeset before it merges. A template
 bump changes what `create-start` scaffolds, so add a changeset there too when it
 is worth a release note.
 
+## Previews
+
+The [preview workflow](.github/workflows/preview.yml) publishes both packages to
+[pkg.pr.new](https://github.com/stackblitz-labs/pkg.pr.new) for every pull
+request and every push to `main`. Nothing goes to npm. To try pull request 123
+in an existing app, or in a new one:
+
+```bash
+pnpm add https://pkg.pr.new/@fransek/start@123
+pnpm dlx https://pkg.pr.new/@fransek/create-start@123 my-app
+```
+
+Use `@main` for the latest unreleased `main`, or a commit's short hash to stay
+on that commit. An app made by a previewed `create-start` depends on the
+`@fransek/start` preview of the same commit. pkg.pr.new doesn't say how long it
+keeps previews, so don't deploy an app that depends on one.
+
+It needs the [pkg.pr.new GitHub App](https://github.com/apps/pkg-pr-new)
+installed on this repository, and no secrets.
+
 ## Releasing
 
 Releases are automated by the [release workflow](.github/workflows/release.yml):

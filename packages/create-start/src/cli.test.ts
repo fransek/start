@@ -27,6 +27,7 @@ function create(...args: string[]) {
     cwd,
     templatesDir,
     version: "1.2.3",
+    startVersion: "^1.2.3",
     interactive: false,
   });
 }

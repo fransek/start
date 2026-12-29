@@ -15,7 +15,7 @@ export interface ScaffoldOptions {
   targetDir: string;
   packageName: string;
   displayName: string;
-  /** The `@fransek/start` version range the app depends on, such as `^0.1.0`. */
+  /** What the app depends on `@fransek/start` by: `^0.1.0`, or a preview's URL. */
   startVersion: string;
 }
 

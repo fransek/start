@@ -1,0 +1,58 @@
+name: 📦 Preview
+
+# Publishes both packages to pkg.pr.new, not to npm, so a pull request or the
+# unreleased main can be installed in a real app. See "Previews" in README.md.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    name: Publish preview packages
+    runs-on: ubuntu-latest
+    env:
+      # On a pull request, its own last commit instead of GitHub's merge
+      # commit: previews are named after it, so it should be what they hold.
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install
+
+      # A previewed create-start scaffolds apps on the @fransek/start preview
+      # of the same commit. pkg.pr.new names previews by the short hash.
+      - name: Build the packages
+        run: |
+          export START_VERSION="https://pkg.pr.new/$GITHUB_REPOSITORY/@fransek/start@${SHA:0:7}"
+          pnpm build
+
+      - name: Publish to pkg.pr.new
+        run: >-
+          pnpm exec pkg-pr-new publish ./packages/start ./packages/create-start
+          --pnpm --packageManager=pnpm --no-template
