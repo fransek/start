@@ -170,9 +170,9 @@ the path, and `analyticsProxy: false` sends to PostHog directly.
 To hold browser analytics until a visitor consents (a cookie banner), set
 `analytics: { requireConsent: true }` in `start.config.ts`, show the app's own
 prompt, and pass the answer to `setAnalyticsConsent(granted)` from
-`@fransek/start/analytics`. Until then PostHog captures and stores nothing; a
-refusal keeps it cookieless, which needs cookieless mode turned on in the
-PostHog project's settings. Server-side `api_request` and error events carry
+`@fransek/start/analytics`. Until then PostHog is not started, so it sends and
+stores nothing; a refusal keeps it cookieless and the user unidentified, which
+needs cookieless mode turned on in the PostHog project's settings. Server-side `api_request` and error events carry
 no cookie for such a visitor and are recorded anonymously.
 
 For a server event that must not be tied to a person (a vote, a guess), call

@@ -103,6 +103,22 @@ start({ analyticsProxy: "/api/hello" }); // or `false`
 
 Personal data in URLs is masked, along with any `token` parameter.
 
+## Asking for consent
+
+`analytics: { requireConsent: true }` in `start.config.ts` holds PostHog back in
+the browser until the visitor answers a prompt the app shows. Pass the answer to
+`setAnalyticsConsent(granted)`:
+
+- **Before the answer**, PostHog is not started: no events, no storage and no
+  requests to it, feature flags included.
+- **Accepted**, it works as usual.
+- **Refused**, it counts visits without cookies or storage, and a signed-in user
+  is not identified. This needs cookieless mode turned on in the PostHog
+  project's settings.
+
+The server's `api_request` and error events are not held back. They carry no
+visitor's id until PostHog has set its cookie.
+
 ## Leaving out a route
 
 `createAnalyticsMiddleware({ skip })` is `analyticsMiddleware` with a function
@@ -159,6 +175,8 @@ From `@fransek/start/analytics`:
 - `captureAppError(error)`: what `AppError` calls. Rarely needed directly.
 - `identifyUser(id, properties?)` and `resetIdentity()`: browser-only; no-ops
   on the server.
+- `setAnalyticsConsent(granted)`: records the answer to a
+  [consent prompt](#asking-for-consent). Browser-only too.
 - `getDistinctId()`: the current request's PostHog distinct id, or
   `undefined`.
 - `maskUrl(url)`: a URL with every query value masked and no credentials or

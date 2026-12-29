@@ -60,12 +60,13 @@ export interface AppConfigInput<TLocale extends string> {
   analytics?: {
     /**
      * Hold browser analytics until the visitor answers a consent prompt the
-     * application shows. Until then PostHog captures nothing and stores
-     * nothing; after `setAnalyticsConsent(true)` it works as usual, and after
-     * `setAnalyticsConsent(false)` it captures without cookies or storage
-     * (PostHog's `cookieless_mode: "on_reject"`, which has to be enabled in
-     * the PostHog project's settings too). Default: `false`, capture from the
-     * first page view.
+     * application shows. Until then PostHog is not started, so it captures,
+     * stores and requests nothing; after `setAnalyticsConsent(true)` it works
+     * as usual, and after `setAnalyticsConsent(false)` it captures without
+     * cookies or storage, and leaves a signed-in user unidentified (PostHog's
+     * `cookieless_mode: "on_reject"`, which has to be enabled in the PostHog
+     * project's settings too). Default: `false`, capture from the first page
+     * view.
      */
     requireConsent?: boolean;
   };

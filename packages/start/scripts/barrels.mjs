@@ -21,6 +21,7 @@ const check = process.argv.includes("--check");
 // package itself, the environment's internals by `env/*` and the command
 // line, and test helpers are imported by path.
 const SKIP = new Set([
+  "analytics/init.ts",
   "app/auth-client.ts",
   "app/auth.ts",
   "app/config.ts",
