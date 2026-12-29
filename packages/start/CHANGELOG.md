@@ -1,5 +1,11 @@
 # @fransek/start
 
+## 0.12.2
+
+### Patch Changes
+
+- [#106](https://github.com/fransek/start/pull/106) [`0331642`](https://github.com/fransek/start/commit/0331642e324489825c5d112872bcb10d9e9529c9) Thanks [@fransek](https://github.com/fransek)! - Send every PostHog event to `/api/relay/events`. The first ones on a page went to `/api/relay/e/`, a path of PostHog's that a blocklist could take up.
+
 ## 0.12.1
 
 ### Patch Changes
