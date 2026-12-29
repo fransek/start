@@ -36,7 +36,8 @@ src/modules/<name>/
 ├── lib/
 │   ├── translations.ts   Content: the module's strings
 │   ├── store.ts          State, if the view's own state is not enough
-│   ├── client.ts         API client; the loader is one of its functions
+│   ├── client.ts         API client
+│   ├── loader.ts         Loaders for the page, if there is initial data
 │   └── schemas.ts        Form schemas, only for a module with no controller
 └── server/
     ├── controller.ts     Routing, validation, serialization
@@ -200,7 +201,7 @@ Mount it in `src/server/app.ts`, on the same chain as the others:
 `.route("/notes", notesController)`. Until then the client cannot see it.
 
 **API client** (`lib/client.ts`): thin, stateless functions over the typed
-client. The loader is the one that fetches initial data, from a `GET` route.
+client. Initial data comes from the one that calls a `GET` route.
 
 ```ts
 import { api, resultOf } from "@fransek/start/api";
@@ -215,6 +216,34 @@ async function createNote(text: string) {
 
 export default { getNotes, createNote };
 ```
+
+**Loader** (`lib/loader.ts`): the client function that fetches initial data,
+wrapped with `createLoader` for the page to call.
+
+```ts
+import { createLoader } from "@fransek/start/api";
+import client from "./client";
+
+export const loadNotes = createLoader(client.getNotes);
+```
+
+**Keep it out of the view's file.** The router splits a page's component into
+a chunk of its own but leaves its loader in the bundle every visitor
+downloads, with everything the loader's file imports. A loader declared in
+`notes.tsx` would put the whole module there. For the same reason, a page
+imports only the view from the view's file: a constant its `validateSearch`
+needs goes in `lib/`, like the `auth-modes.ts` of the full template's `auth`.
+
+Pass `cache: { maxAge, tags }` to `createLoader` to reuse the data in the
+browser for a while, so a hover's preload serves the click and a page returned
+to renders at once. A loader's failures are never kept, and every cache is
+emptied when the session changes. Pick `maxAge` by how the data changes:
+`Infinity` for what is fixed while the page is open (a deployment's features),
+seconds to minutes for what other people or devices change. A write drops the
+entries it made stale with `invalidateTags(...)` from `@fransek/start/cache`,
+after it settles and whether or not it failed. A tag lives in the module that
+writes it (`lib/cache.ts`) until a second module shows that data, then in
+`src/shared/cache/tags.ts`.
 
 **Content** (`lib/translations.ts`): every string the module renders, typed
 by the base locale so a missing key in another is a type error
@@ -242,8 +271,8 @@ of them.
 
 **View** (`notes.tsx`): layout, presentation, and wiring events to state. No
 business rules, no data access, no literal strings. `createModule` wraps it in
-the module shell (error boundary with a localized retry, suspense with the
-loading state) and exposes the loader as `Notes.loader`.
+the module shell: an error boundary with a localized retry that reloads the
+route, and suspense with the loading state.
 
 ```tsx
 import { useDataOrThrow } from "@fransek/start/api";
@@ -301,19 +330,8 @@ function Notes({ data, ...props }: NotesProps) {
   );
 }
 
-export default createModule(Notes, { loader: client.getNotes });
+export default createModule(Notes);
 ```
-
-Pass `cache: { maxAge, tags }` to `createModule` to reuse loader data in the
-browser for a while, so a hover's preload serves the click and a page returned
-to renders at once. A loader's failures are never kept, and every cache is
-emptied when the session changes. Pick `maxAge` by how the data changes:
-`Infinity` for what is fixed while the page is open (a deployment's features),
-seconds to minutes for what other people or devices change. A write drops the
-entries it made stale with `invalidateTags(...)` from `@fransek/start/cache`,
-after it settles and whether or not it failed. A tag lives in the module that
-writes it (`lib/cache.ts`) until a second module shows that data, then in
-`src/shared/cache/tags.ts`.
 
 **Page**: under `src/routes/$locale/` when the app has more than one locale
 (the full template), otherwise under `src/routes/`. It starts the loader
@@ -328,6 +346,7 @@ signed-in visitor on with `redirectSignedIn` and reads the path back through
 import { requireSignedIn } from "@fransek/start/auth";
 import { seo } from "@fransek/start/seo";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { loadNotes } from "../../modules/notes/lib/loader";
 import Notes from "../../modules/notes/notes";
 
 export const Route = createFileRoute("/$locale/notes")({
@@ -342,7 +361,7 @@ export const Route = createFileRoute("/$locale/notes")({
           search: { redirect: returnTo },
         }),
     }),
-  loader: () => ({ notes: Notes.loader() }),
+  loader: () => ({ notes: loadNotes() }),
   head: (ctx) =>
     seo(ctx, {
       title: { en: "Notes" },
@@ -479,8 +498,8 @@ Inside the module:
 2. Strings in `lib/translations.ts` from the start.
 3. Only the layers the feature needs.
 4. A global store, unless one of the two reasons for a per-instance one applies.
-5. Initial data: a `GET` route, a client function, `createModule(View, { loader })`,
-   and a page that starts it without awaiting.
+5. Initial data: a `GET` route, a client function, `createLoader` in
+   `lib/loader.ts`, and a page that starts it without awaiting.
 6. Every import points at the module itself, the package, `src/shared`,
    `src/components` or `src/db`, never at another module.
 

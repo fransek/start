@@ -19,8 +19,8 @@ import {
 import { Result } from "evercatch";
 import { use } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createLoader } from "../api/create-loader";
 import type { LoaderResult } from "../api/loader-data";
-import { invalidateTags } from "../cache/cache";
 import { AppError } from "../error/error";
 import { DEFAULT_LOCALE } from "../i18n/config";
 import { createModule } from "./create-module";
@@ -111,7 +111,7 @@ const fallback = <p>loading</p>;
 
 describe("createModule", () => {
   it("renders the component against the data it was handed", async () => {
-    const Module = createModule(Probe, { loader: async () => ok("loaded") });
+    const Module = createModule(Probe);
 
     await renderRoute(
       () => ({ probe: Promise.resolve(Result.ok("from the route")) }),
@@ -126,10 +126,10 @@ describe("createModule", () => {
       .fn<() => Promise<Loaded>>()
       .mockResolvedValueOnce(ok("fail once"))
       .mockResolvedValue(ok("second try"));
-    const Module = createModule(Probe, { loader });
+    const Module = createModule(Probe);
 
     await renderRoute(
-      () => ({ probe: Module.loader() }),
+      () => ({ probe: createLoader(loader)() }),
       ({ data }) => <Module data={data.probe} errorFallback={errorFallback} />,
     );
 
@@ -149,10 +149,10 @@ describe("createModule", () => {
       // Held, so what is on screen after returning is the router's cached
       // match rather than the reload it starts.
       .mockReturnValue(gate<Loaded>().promise);
-    const Module = createModule(Probe, { loader });
+    const Module = createModule(Probe);
 
     const { navigate } = await renderRoute(
-      () => ({ probe: Module.loader() }),
+      () => ({ probe: createLoader(loader)() }),
       ({ data }) => <Module data={data.probe} errorFallback={errorFallback} />,
     );
     await act(async () => {
@@ -199,13 +199,13 @@ describe("createModule", () => {
         .fn<() => Promise<Loaded>>()
         .mockResolvedValueOnce(ok("fail once"))
         .mockReturnValue(second.promise);
-      const Module = createModule(Probe, { loader });
+      const Module = createModule(Probe);
       // Counted, because a card shown again for a moment between the click
       // and the new data is gone again by the time `act` returns.
       const cardRendered = vi.fn(errorFallback);
 
       await renderRoute(
-        () => load(Module.loader),
+        () => load(createLoader(loader)),
         ({ data }) => (
           <Module
             data={data.probe}
@@ -236,13 +236,11 @@ describe("createModule", () => {
     // Cached, and not a failed `Result`, so the reload hands back the very
     // promise that failed to render.
     const loader = vi.fn(async () => ok("fail to render"));
-    const Module = createModule(Probe, {
-      loader,
-      cache: { maxAge: 60_000 },
-    });
+    const Module = createModule(Probe);
+    const load = createLoader(loader, { cache: { maxAge: 60_000 } });
 
     await renderRoute(
-      () => ({ probe: Module.loader() }),
+      () => ({ probe: load() }),
       ({ data }) => (
         <Module
           data={data.probe}
@@ -267,10 +265,10 @@ describe("createModule", () => {
       .fn<() => Promise<Loaded>>()
       .mockResolvedValueOnce(ok("first"))
       .mockReturnValue(second.promise);
-    const Module = createModule(Probe, { loader });
+    const Module = createModule(Probe);
 
     const { navigate } = await renderRoute(
-      () => ({ probe: Module.loader() }),
+      () => ({ probe: createLoader(loader)() }),
       ({ data }) => <Module data={data.probe} fallback={fallback} />,
     );
     await navigate("/other");
@@ -288,9 +286,26 @@ describe("createModule", () => {
     expect(screen.getByText("second")).toBeTruthy();
   });
 
+  it("clears the card without reloading the route when it has no data", async () => {
+    const load = vi.fn(() => null);
+    let broken = true;
+    const Module = createModule((_: ModuleProps<"div">) => {
+      if (broken) throw new AppError("broken", AppError.Type.SERVICE);
+      return <div>mended</div>;
+    });
+    await renderRoute(load, () => <Module errorFallback={errorFallback} />);
+    broken = false;
+
+    await act(async () => {
+      fireEvent.click(screen.getByText("retry"));
+    });
+
+    expect(screen.getByText("mended")).toBeTruthy();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it("takes the fallbacks given to one instance over the module's own", async () => {
     const Module = createModule(Probe, {
-      loader: async () => ok("x"),
       errorFallback: <p>module default</p>,
     });
 
@@ -313,7 +328,7 @@ describe("createModule", () => {
       return <div>ok</div>;
     }
 
-    const Module = createModule(Spy, { loader: async () => ok("x") });
+    const Module = createModule(Spy);
 
     await renderRoute(
       () => ({ probe: Promise.resolve(Result.ok("value")) }),
@@ -334,55 +349,16 @@ describe("createModule", () => {
   });
 });
 
-interface ResultProbeProps extends ModuleProps<"div"> {
-  data: LoaderResult<string> | Promise<LoaderResult<string>>;
-}
-
-/** Never rendered: the cache is on `Module.loader`, not in the render. */
-const ResultProbe = (_: ResultProbeProps) => <div />;
-
-describe("createModule with a cache", () => {
-  it("hands back the promise it already has for the same arguments", () => {
+describe("a loader given to createModule", () => {
+  it("is still exposed as Module.loader", async () => {
     const loader = vi.fn(async (id: string) => ok(id));
-    const Module = createModule(ResultProbe, {
+    const Module = createModule(Probe, {
       loader,
       cache: { maxAge: 60_000 },
     });
 
     expect(Module.loader("a")).toBe(Module.loader("a"));
-    expect(Module.loader("a")).not.toBe(Module.loader("b"));
+    await expect(Module.loader("b")).resolves.toEqual(Result.ok("b"));
     expect(loader).toHaveBeenCalledTimes(2);
-  });
-
-  it("loads again after a failure rather than keeping it", async () => {
-    const loader = vi
-      .fn<() => Promise<Loaded>>()
-      .mockResolvedValueOnce(
-        Result.err(new AppError("down", AppError.Type.NETWORK)),
-      )
-      .mockResolvedValue(ok("up"));
-    const Module = createModule(ResultProbe, {
-      loader,
-      cache: { maxAge: 60_000 },
-    });
-
-    await Module.loader();
-
-    await expect(Module.loader()).resolves.toEqual(Result.ok("up"));
-  });
-
-  it("loads again once a tag it shares is invalidated", () => {
-    const loader = vi.fn(async () => ok("value"));
-    const Module = createModule(ResultProbe, {
-      loader,
-      cache: { maxAge: 60_000, tags: ["posts"] },
-    });
-    const first = Module.loader();
-
-    invalidateTags("follows");
-    expect(Module.loader()).toBe(first);
-
-    invalidateTags("posts");
-    expect(Module.loader()).not.toBe(first);
   });
 });

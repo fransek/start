@@ -8,7 +8,7 @@ import { Alert } from "@fransek/ui/alert";
 import { Button } from "@fransek/ui/button";
 import { mergeProps } from "@fransek/ui/utils";
 import { useState } from "react";
-import client from "./lib/client";
+import type client from "./lib/client";
 import { useGreetingTranslations } from "./lib/translations";
 import { greetingQuerySchema, MAX_NAME_LENGTH } from "./server/schemas";
 
@@ -74,10 +74,4 @@ function Greeting({ data, onGreet, ...props }: GreetingProps) {
   );
 }
 
-export default createModule(Greeting, {
-  loader: client.getGreeting,
-  // A name's greeting never changes, so greeting someone again, or going back
-  // to them, shows it at once. The failure the "error" name asks for is not
-  // kept: a loader's failures never are.
-  cache: { maxAge: Infinity },
-});
+export default createModule(Greeting);

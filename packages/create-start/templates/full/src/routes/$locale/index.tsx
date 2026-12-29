@@ -1,11 +1,12 @@
 import { seo } from "@fransek/start/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import GettingStarted from "../../modules/getting-started/getting-started";
+import { loadTodos } from "../../modules/todos/lib/loader";
 import Todos from "../../modules/todos/todos";
 
 export const Route = createFileRoute("/$locale/")({
   // Not awaited: the todos suspend on their own while the rest renders.
-  loader: () => ({ todos: Todos.loader() }),
+  loader: () => ({ todos: loadTodos() }),
   head: (ctx) =>
     seo(ctx, {
       title: { en: "Home" },

@@ -50,8 +50,8 @@ a settled one without suspending (see [Utilities](utils.md)).
 On the server every call runs `fn`: a module-level cache there would be shared
 by every request, and serve one user's data to another.
 
-A module's `cache` option is the same cache, applied to its loader; see
-[Modules](module.md).
+The `cache` option of [`createLoader`](api.md#createloader) is the same cache,
+applied to a route loader.
 
 ## On the server
 

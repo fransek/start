@@ -4,7 +4,7 @@ import { authClient, processAuthRequest } from "@fransek/start/auth";
 import { getTranslation } from "@fransek/start/i18n";
 import { toast } from "@fransek/start/toast";
 import { createStore } from "dharma-core/createStore";
-import type { AuthMode } from "../auth";
+import type { AuthMode } from "./auth-modes";
 import { authErrorMessages, translations } from "./translations";
 
 export type AuthLinks = { resetPassword: string; verifyEmail: string };
