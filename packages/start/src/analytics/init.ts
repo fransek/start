@@ -80,7 +80,10 @@ export function startPostHog() {
 
 /** Records the visitor's answer, starting PostHog if it was waiting for one. */
 export function answerConsent(granted: boolean) {
-  const wasRunning = posthog.__loaded;
+  // Starting identifies the user, and an app may pass an earlier answer on every
+  // page load. Asking for the user again would then only repeat both requests.
+  const needsIdentity =
+    posthog.__loaded && posthog.get_explicit_consent_status() !== "granted";
   // Its first request is not sent before the answer below is recorded.
   init();
 
@@ -89,6 +92,6 @@ export function answerConsent(granted: boolean) {
     return;
   }
   posthog.opt_in_capturing();
-  // Left out for as long as the visitor refused. Starting does it otherwise.
-  if (wasRunning) void identifyCurrentUser();
+  // Left out for as long as the visitor refused.
+  if (needsIdentity) void identifyCurrentUser();
 }

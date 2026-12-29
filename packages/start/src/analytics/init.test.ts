@@ -154,4 +154,16 @@ describe("answerConsent", () => {
     expect(posthog.init).toHaveBeenCalledOnce();
     expect(posthog.identify).toHaveBeenCalledOnce();
   });
+
+  it("does not identify the user again when passed an earlier answer", async () => {
+    stored["__ph_opt_in_out_phc_test"] = "1";
+    status = "granted";
+    startPostHog();
+    await settle();
+    answerConsent(true);
+    await settle();
+
+    expect(getClientUser).toHaveBeenCalledOnce();
+    expect(posthog.identify).toHaveBeenCalledOnce();
+  });
 });
