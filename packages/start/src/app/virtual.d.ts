@@ -17,6 +17,7 @@ declare module "virtual:@fransek/start/db-schema" {
 // `app/server-features.ts` and `app/enabled-features.ts`.
 declare module "virtual:@fransek/start/features" {
   export const captureAppError: (...args: never[]) => unknown;
+  export const identifyUser: (...args: never[]) => void;
   export const resetIdentity: () => void;
   export const getClientUser: (...args: never[]) => unknown;
 }

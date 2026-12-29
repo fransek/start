@@ -63,9 +63,9 @@ PostHog out.
   and Better Auth paths are recorded by route pattern only, since they carry
   live tokens. To leave a route out, see [below](#leaving-out-a-route).
 - **Identity.** With auth on, `PostHogProvider` identifies a signed-in user
-  once PostHog loads, and [`signOut`](auth.md#in-components) resets the
-  identity. Server events use the visitor's distinct id from the PostHog
-  cookie.
+  once PostHog loads, [`useReloadSession`](auth.md#in-components) identifies
+  one who has just signed in, and `signOut` resets the identity. Server events
+  use the visitor's distinct id from the PostHog cookie.
 
 Page views are not captured automatically (`capture_pageview: false`), and
 personal data properties are masked, along with any `token` property.

@@ -275,7 +275,8 @@ function Account() {
 - `useReloadSession()`: call its result after anything that changes who is
   signed in. It empties the [promise caches](cache.md) and the router's cache,
   optionally navigates (`reloadSession({ to: "/$locale", params })`), and
-  reloads the routes. Changing the cookie alone tells the router nothing.
+  reloads the routes. Changing the cookie alone tells the router nothing. A
+  user who is signed in after the change is identified to analytics.
 - `signOut()`: signs out and, once that succeeded, drops the analytics
   identity.
 - `authClient`: the application's Better Auth browser client, for sign-in,

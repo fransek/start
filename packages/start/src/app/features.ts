@@ -13,6 +13,12 @@ export const captureAppError = features.captureAppError as (
   disableDistinctId?: boolean,
 ) => void;
 
+/** `identifyUser` from `analytics/utils`, or nothing without analytics. */
+export const identifyUser = features.identifyUser as (
+  id: string,
+  properties?: Record<string, unknown>,
+) => void;
+
 /** `resetIdentity` from `analytics/utils`, or nothing without analytics. */
 export const resetIdentity: () => void = features.resetIdentity;
 
