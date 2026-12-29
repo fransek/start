@@ -81,7 +81,7 @@ export function startPostHog() {
 /** Records the visitor's answer, starting PostHog if it was waiting for one. */
 export function answerConsent(granted: boolean) {
   // Starting identifies the user, and an app may pass an earlier answer on every
-  // page load. Asking for the user again would then only repeat both requests.
+  // page load. Identifying again would then only repeat the session request.
   const needsIdentity =
     posthog.__loaded && posthog.get_explicit_consent_status() !== "granted";
   // Its first request is not sent before the answer below is recorded.
