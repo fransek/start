@@ -104,6 +104,15 @@ const cases: Case[] = [
     import: `import { getDistinctId } from "@fransek/start/analytics"; console.log(getDistinctId);`,
     forbidden: [...SERVER_ONLY, "posthog-js", "zod", "start/dist/error/"],
   },
+  // PostHog itself waits behind a dynamic import.
+  {
+    import: `import { PostHogProvider } from "@fransek/start/analytics"; console.log(PostHogProvider);`,
+    forbidden: withoutServerBranches([
+      ...SERVER_ONLY,
+      "posthog-js",
+      "@base-ui",
+    ]),
+  },
   {
     import: `import { seo } from "@fransek/start/seo/seo"; console.log(seo);`,
     forbidden: [...SERVER_ONLY, "posthog-js", "zod", "start/dist/error/"],

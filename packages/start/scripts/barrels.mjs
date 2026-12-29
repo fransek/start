@@ -19,8 +19,11 @@ const check = process.argv.includes("--check");
 
 // Not part of the public surface: the virtual-module wrappers are read by the
 // package itself, the environment's internals by `env/*` and the command
-// line, and test helpers are imported by path.
+// line, `analytics/browser` pulls in all of `posthog-js`, and test helpers are imported by path.
 const SKIP = new Set([
+  "analytics/browser.ts",
+  "analytics/load.ts",
+  "analytics/pending-client.ts",
   "app/auth-client.ts",
   "app/auth.ts",
   "app/config.ts",

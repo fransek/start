@@ -122,7 +122,7 @@ const clientDependencies = {
     "lucide-react",
   ],
   auth: ["better-auth/react"],
-  analytics: ["posthog-js", "@posthog/react"],
+  analytics: ["posthog-js", "@posthog/react/slim"],
   form: [
     "@fransek/form",
     "@fransek/ui/autocomplete",

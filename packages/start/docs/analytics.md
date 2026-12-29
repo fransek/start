@@ -50,6 +50,28 @@ With analytics off, `AppError` is logged but not reported, nothing PostHog
 reaches the bundle, and the [content security policy](security.md) leaves
 PostHog out.
 
+## When PostHog loads
+
+`posthog-js` is large, so it is left out of the bundle every page loads.
+`PostHogProvider` fetches it once the page has hydrated. What happens before
+then is held and passed on in order: `identifyUser`, `resetIdentity`,
+`setAnalyticsConsent`, captured errors, and calls on the client `usePostHog`
+returns. Reading from that client, such as `get_distinct_id()`, gives
+`undefined` until PostHog has loaded, and clicks made before then are not
+autocaptured. Without a key PostHog is never fetched.
+
+Import the hooks from the slim entry, because the main entry of
+`@posthog/react` imports `posthog-js` and puts it back in the bundle:
+
+```tsx
+import { usePostHog } from "@posthog/react/slim";
+
+const posthog = usePostHog();
+posthog.capture("puzzle_rated", { rating: "up" });
+```
+
+For the same reason, import only types from `posthog-js` itself.
+
 ## What is recorded
 
 - **Errors.** `AppError` calls `captureAppError` from its constructor for the
@@ -121,8 +143,9 @@ PostHog. Without a PostHog key nothing is sent, and the result is ok.
 
 From `@fransek/start/analytics`:
 
-- `PostHogProvider`: initializes `posthog-js` in the browser and provides it
-  to `@posthog/react`'s hooks.
+- `PostHogProvider`: loads and initializes `posthog-js` in the browser, and
+  provides it to `@posthog/react`'s hooks. See
+  [When PostHog loads](#when-posthog-loads).
 - `captureAppError(error)`: what `AppError` calls. Rarely needed directly.
 - `identifyUser(id, properties?)` and `resetIdentity()`: browser-only; no-ops
   on the server.

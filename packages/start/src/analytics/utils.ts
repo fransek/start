@@ -1,20 +1,9 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { waitUntil } from "@vercel/functions";
-import type { PostHog } from "posthog-js";
-import { clientEnv } from "../env/client";
 import type { AppError } from "../error/error";
 import { phServerClient } from "./client";
 import { getDistinctId } from "./distinct-id";
-
-/**
- * The browser SDK, loaded only where PostHog is configured: it is the largest
- * thing the package would otherwise put in every page's bundle, and without a
- * key `PostHogProvider` never initializes it, so every call would be a no-op.
- */
-function withPostHog(fn: (posthog: PostHog) => void) {
-  if (!clientEnv.VITE_POSTHOG_KEY) return;
-  void import("posthog-js").then(({ default: posthog }) => fn(posthog));
-}
+import { withPostHog } from "./load";
 
 /**
  * Reports an `AppError` to PostHog, flattening its metadata into properties so
