@@ -11,7 +11,7 @@ export function initPostHog(key: string): PostHog {
   posthog.init(key, {
     api_host: clientEnv.VITE_POSTHOG_HOST || "https://us.i.posthog.com",
     person_profiles: "identified_only",
-    capture_pageview: false,
+    // Among these: a page view on load and on every client-side navigation.
     defaults: "2025-11-30",
     // The password-reset page is opened with `?token=`, a live credential, in
     // its URL. It is stripped once read, but anything captured before that

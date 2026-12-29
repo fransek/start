@@ -74,6 +74,10 @@ For the same reason, import only types from `posthog-js` itself.
 
 ## What is recorded
 
+- **Page views.** The page a visit starts on, sent once PostHog has loaded, and
+  every client-side navigation to another path. A change to only the query or
+  the hash is not one. With `requireConsent`, the first is sent when the
+  visitor answers. Leaving a page is recorded too.
 - **Errors.** `AppError` calls `captureAppError` from its constructor for the
   [captured types](error.md#types), with its type, severity, description,
   context, validation errors, id and request id as properties. On the server
@@ -89,8 +93,7 @@ For the same reason, import only types from `posthog-js` itself.
   one who has just signed in, and `signOut` resets the identity. Server events
   use the visitor's distinct id from the PostHog cookie.
 
-Page views are not captured automatically (`capture_pageview: false`), and
-personal data properties are masked, along with any `token` property.
+Personal data in URLs is masked, along with any `token` parameter.
 
 ## Leaving out a route
 
