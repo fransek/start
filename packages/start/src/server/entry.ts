@@ -1,6 +1,7 @@
 import { getRequest } from "@tanstack/react-start/server";
 import type { ServerEntry } from "@tanstack/react-start/server-entry";
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
+import { proxyAnalytics } from "../analytics/proxy";
 import type { ServeApi } from "../api/in-process";
 import { createInProcessFetch } from "../api/in-process";
 import type { RequestContext } from "../request/context";
@@ -28,7 +29,8 @@ export type StartEntryOptions = {
  *
  * Every request gets a request context, which the package's accessors and the
  * RPC client read during server rendering, and every response the security
- * headers, with the content security policy naming that context's nonce.
+ * headers, with the content security policy naming that context's nonce. With
+ * analytics on, it also passes the browser's PostHog requests on to PostHog.
  */
 export function createStartEntry({
   app,
@@ -43,7 +45,9 @@ export function createStartEntry({
     async fetch(request) {
       const context = createRequestContext(request, { fetchApi });
       const response = withSecurityHeaders(
-        await handler.fetch(request, { context }),
+        // First, so the app's middleware neither redirects these nor counts
+        // them against a visitor.
+        await (proxyAnalytics(request) ?? handler.fetch(request, { context })),
         context.nonce,
       );
       return onResponse ? onResponse(response, { request, context }) : response;

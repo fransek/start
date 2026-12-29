@@ -4,10 +4,20 @@ import type { ReactNode } from "react";
 import config from "../app/config";
 import { getClientUser } from "../app/features";
 import { clientEnv } from "../env/client";
+import { analyticsProxy, encodeProxyUrl } from "./proxy-path";
 
 if (typeof window !== "undefined" && clientEnv.VITE_POSTHOG_KEY) {
+  const proxy = analyticsProxy;
   posthog.init(clientEnv.VITE_POSTHOG_KEY, {
-    api_host: clientEnv.VITE_POSTHOG_HOST || "https://us.i.posthog.com",
+    ...(proxy
+      ? {
+          api_host: proxy.path,
+          ui_host: proxy.uiHost,
+          rewriteRequestPath: (url: URL) => encodeProxyUrl(url, proxy.path),
+        }
+      : {
+          api_host: clientEnv.VITE_POSTHOG_HOST || "https://us.i.posthog.com",
+        }),
     person_profiles: "identified_only",
     capture_pageview: false,
     defaults: "2025-11-30",

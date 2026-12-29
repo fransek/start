@@ -85,6 +85,7 @@ declare module "@fransek/start/app/register" {
 | `locales`              | no       | `{ [locale]: { label, ogLocale } }`. Default: `{ en: { label: "English", ogLocale: "en_US" } }`.   |
 | `defaultLocale`        | no       | Default: the first of `locales`.                                                                   |
 | `nonLocalizedPrefixes` | no       | Paths outside the localized page tree besides `/api`, which is always exempt. See [i18n](i18n.md). |
+| `analytics`            | no       | `{ requireConsent, proxy }`: how the browser's PostHog behaves. See [Analytics](analytics.md).     |
 
 The web app manifest is not configured here: `manifestHandler` in
 [SEO](seo.md#sitemap-robotstxt-and-the-web-app-manifest) reads `name` and

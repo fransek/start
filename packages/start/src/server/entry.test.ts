@@ -1,6 +1,7 @@
 import { getRequest } from "@tanstack/react-start/server";
 import handler from "@tanstack/react-start/server-entry";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { proxyAnalytics } from "../analytics/proxy";
 import type { RequestContext } from "../request/context";
 import { fakeRequestContext } from "../request/testing";
 import type { StartEntryOptions } from "./entry";
@@ -11,6 +12,8 @@ vi.mock("@tanstack/react-start/server-entry", () => ({
   default: { fetch: vi.fn() },
   createServerEntry: (entry: unknown) => entry,
 }));
+
+vi.mock("../analytics/proxy", () => ({ proxyAnalytics: vi.fn() }));
 
 const request = new Request("http://localhost/en");
 const app = { fetch: vi.fn(() => new Response("from the API")) };
@@ -79,5 +82,19 @@ describe("createStartEntry", () => {
       request,
       context: handedContext(),
     });
+  });
+
+  it("answers PostHog's requests before the app sees them", async () => {
+    vi.stubEnv("DEV", false);
+    vi.mocked(proxyAnalytics).mockResolvedValueOnce(
+      new Response("<script>", { headers: { "content-type": "text/html" } }),
+    );
+
+    const response = await serve();
+    vi.unstubAllEnvs();
+
+    expect(handler.fetch).not.toHaveBeenCalled();
+    // Without the policy its scripts would run as the app's own.
+    expect(response.headers.has("Content-Security-Policy")).toBe(true);
   });
 });
