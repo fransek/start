@@ -1,5 +1,13 @@
 # @fransek/create-start
 
+## 0.11.0
+
+### Minor Changes
+
+- [#95](https://github.com/fransek/start/pull/95) [`fa01eac`](https://github.com/fransek/start/commit/fa01eac8a8da04f8d397c7c9ae2eed23569e2278) Thanks [@fransek](https://github.com/fransek)! - `createLoader(fn, { cache })` from `@fransek/start/api` turns an API client function into a loader a route can call. Declare it in a file of its own, such as a module's `lib/loader.ts`: the router keeps loaders in the bundle every page loads, so a route calling `Module.loader` puts the whole module there.
+
+  `createModule`'s `loader` and `cache` options, `Module.loader` and the `ModuleCache` type still work but are deprecated. To move over, wrap the client function with `createLoader`, call that in the route, and drop both options. A module's retry now reloads the route whenever the module is given `data`, whether or not it has a loader.
+
 ## 0.10.0
 
 ## 0.9.0
