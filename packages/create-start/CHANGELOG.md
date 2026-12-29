@@ -1,5 +1,15 @@
 # @fransek/create-start
 
+## 0.12.0
+
+### Minor Changes
+
+- [#100](https://github.com/fransek/start/pull/100) [`ee485f5`](https://github.com/fransek/start/commit/ee485f5e0b243c8ffa91711460750ffc5c7b4896) Thanks [@fransek](https://github.com/fransek)! - The templates bundle Inter with the app through `@fontsource-variable/inter`, and preload it, instead of importing it from Google Fonts. Visitors' IP addresses no longer go to Google, and the first render no longer waits for a stylesheet from another domain.
+
+  **Breaking:** the content security policy no longer allows `fonts.googleapis.com` and `fonts.gstatic.com`. An app that loads Google Fonts falls back to its system font in production, so before upgrading, install the font's [Fontsource](https://fontsource.org) package and import that in `src/styles.css` instead. For Inter, import `@fontsource-variable/inter` and name the family `"Inter Variable"`. To keep Google Fonts, add its hosts in `onResponse`, as the security docs show.
+
+- [#102](https://github.com/fransek/start/pull/102) [`ae12027`](https://github.com/fransek/start/commit/ae120273184490ac4a4ea3def2ee07a86c43e635) Thanks [@fransek](https://github.com/fransek)! - Send the browser's PostHog requests through the app's own domain, at `/api/relay`, so adblockers no longer drop events. The `start()` plugin adds the Nitro route rules that pass them on to PostHog, without the app's cookies. It is on wherever analytics is, in an app with the `nitro()` plugin and with `VITE_POSTHOG_HOST` unset or a PostHog Cloud host. Events then use the app's hosting, on Vercel a function call per batch. `start({ analyticsProxy })` changes the path, or turns it off with `false`.
+
 ## 0.11.0
 
 ### Minor Changes
