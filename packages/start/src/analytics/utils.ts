@@ -13,7 +13,10 @@ import { getDistinctId } from "./distinct-id";
  */
 function withPostHog(fn: (posthog: PostHog) => void) {
   if (!clientEnv.VITE_POSTHOG_KEY) return;
-  void import("posthog-js").then(({ default: posthog }) => fn(posthog));
+  void import("posthog-js").then(({ default: posthog }) => {
+    // Not started while a consent prompt is unanswered, so nothing to call.
+    if (posthog.__loaded) fn(posthog);
+  });
 }
 
 /**
@@ -54,12 +57,17 @@ export const captureAppError = createIsomorphicFn()
   });
 
 /**
- * Ties subsequent events to a signed-in user. A no-op on the server, which
- * identifies from the request cookie instead.
+ * Ties subsequent events to a signed-in user, unless the visitor refused
+ * consent. A no-op on the server, which identifies from the request cookie
+ * instead.
  */
 export const identifyUser = createIsomorphicFn()
   .client((id: string, properties?: Record<string, unknown>) => {
-    withPostHog((posthog) => posthog.identify(id, properties));
+    withPostHog((posthog) => {
+      // PostHog sends the id and properties even in cookieless mode.
+      if (posthog.get_explicit_consent_status() === "denied") return;
+      posthog.identify(id, properties);
+    });
   })
   .server(() => {});
 
@@ -76,19 +84,14 @@ export const resetIdentity = createIsomorphicFn()
 
 /**
  * Records the visitor's answer to the application's consent prompt, for an
- * application whose config sets `analytics.requireConsent`. `true` lets
- * PostHog use cookies and storage; `false` keeps it cookieless. PostHog
- * remembers the answer itself, so calling it again on a later visit with the
- * same answer changes nothing. A no-op on the server and without PostHog.
+ * application whose config sets `analytics.requireConsent`. PostHog starts with
+ * the first answer: `true` lets it use cookies and storage, `false` keeps it
+ * cookieless. It remembers the answer itself, so calling this again on a later
+ * visit with the same answer changes nothing. A no-op on the server and without PostHog.
  */
 export const setAnalyticsConsent = createIsomorphicFn()
   .client((granted: boolean) => {
-    withPostHog((posthog) => {
-      if (granted) {
-        posthog.opt_in_capturing();
-      } else {
-        posthog.opt_out_capturing();
-      }
-    });
+    if (!clientEnv.VITE_POSTHOG_KEY) return;
+    void import("./init").then(({ answerConsent }) => answerConsent(granted));
   })
   .server(() => {});
