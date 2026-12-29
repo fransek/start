@@ -50,6 +50,38 @@ With analytics off, `AppError` is logged but not reported, nothing PostHog
 reaches the bundle, and the [content security policy](security.md) leaves
 PostHog out.
 
+## Adblockers
+
+Adblockers block requests to PostHog's domains, so the browser goes through
+`/api/relay` on the app's own domain instead. The `start()` plugin gives Nitro the
+[route rules](https://nitro.build/docs/routing#route-rules) that pass those
+requests on, to the region `VITE_POSTHOG_HOST` names. It needs no setup where
+the app has the `nitro()` plugin, as the templates do, and works under the dev
+server too. The app's cookies are not passed on.
+
+Blocklists such as EasyPrivacy also match the path PostHog takes events on, on any
+domain, so the browser sends them to `/api/relay/events`. They still block two of
+PostHog's scripts by file name, so visitors with an adblocker send no web vitals
+or dead clicks.
+
+`analyticsProxy` changes the path, should a blocklist take up the default, or
+turns the proxy off:
+
+```ts
+// vite.config.ts
+start({ analyticsProxy: "/api/hello" }); // or `false`
+```
+
+- **It uses the app's hosting.** Every batch of events is a request to the
+  server, and on Vercel a function call. Session recordings are the bulk of the
+  traffic. For a busy site, PostHog's
+  [managed proxy](https://posthog.com/docs/advanced/proxy/managed-reverse-proxy)
+  is free: point `VITE_POSTHOG_HOST` at it.
+- **It is only for PostHog Cloud and Nitro.** With any other
+  `VITE_POSTHOG_HOST`, or without Nitro, the browser sends to PostHog directly.
+- **It is not consent.** It also counts visitors whose adblocker kept them out
+  before. Where you need their consent, set `analytics.requireConsent`.
+
 ## What is recorded
 
 - **Errors.** `AppError` calls `captureAppError` from its constructor for the
@@ -66,9 +98,10 @@ PostHog out.
   once PostHog loads, [`useReloadSession`](auth.md#in-components) identifies
   one who has just signed in, and `signOut` resets the identity. Server events
   use the visitor's distinct id from the PostHog cookie.
+- **Page views.** PostHog records one on the first load and one on every
+  navigation after it, along with page leaves.
 
-Page views are not captured automatically (`capture_pageview: false`), and
-personal data properties are masked, along with any `token` property.
+Personal data in URLs is masked, along with any `token` parameter.
 
 ## Leaving out a route
 

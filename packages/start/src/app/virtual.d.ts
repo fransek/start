@@ -28,6 +28,7 @@ declare module "virtual:@fransek/start/server-features" {
 declare module "virtual:@fransek/start/enabled-features" {
   export const auth: boolean;
   export const analytics: boolean;
+  export const analyticsProxy: { path: string; uiHost: string } | undefined;
 }
 declare module "virtual:@fransek/start/components" {
   const components: unknown;
