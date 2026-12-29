@@ -253,8 +253,8 @@ export function start(
   const generate = (): Record<string, string> => ({
     [virtual("features")]: [
       analytics
-        ? `export { captureAppError, resetIdentity } from "${PACKAGE}/analytics/utils";`
-        : "export function captureAppError() {}\nexport function resetIdentity() {}",
+        ? `export { captureAppError, identifyUser, resetIdentity } from "${PACKAGE}/analytics/utils";`
+        : "export function captureAppError() {}\nexport function identifyUser() {}\nexport function resetIdentity() {}",
       auth
         ? `export { getClientUser } from "${PACKAGE}/auth/client";`
         : "export async function getClientUser() { return null; }",

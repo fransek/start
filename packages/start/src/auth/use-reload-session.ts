@@ -1,8 +1,9 @@
 import type { NavigateOptions } from "@tanstack/react-router";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { identifyUser } from "../app/features";
 import { clearPromiseCaches } from "../cache/cache";
-import { forgetSession } from "./loader";
+import { forgetSession, getSession } from "./loader";
 
 /**
  * Brings every view up to date after the browser's session has changed: the
@@ -13,6 +14,9 @@ import { forgetSession } from "./loader";
  * Pass `navigateTo` to leave the page first — a sign-out does, since the page
  * being left may need the session that has just ended. The root route asks for
  * the new session before that navigation renders anything.
+ *
+ * Whoever is signed in now is also identified to analytics, which otherwise
+ * only happens when a page loads.
  */
 export function useReloadSession() {
   const router = useRouter();
@@ -26,6 +30,9 @@ export function useReloadSession() {
       clearPromiseCaches();
       forgetSession();
       router.clearCache();
+      // Not awaited, so analytics never holds up the page. The root route's own
+      // request for the session shares this one.
+      void identifySessionUser();
       if (navigateTo) await router.navigate(navigateTo);
       // Still needed after a navigation: a parent the next page shares with
       // the one left stays mounted with what it loaded for the old session.
@@ -34,4 +41,10 @@ export function useReloadSession() {
     },
     [router],
   );
+}
+
+// Signed out, there is nobody to identify: `signOut` has reset the identity.
+async function identifySessionUser() {
+  const user = await getSession();
+  if (user) identifyUser(user.id, { email: user.email, name: user.name });
 }
