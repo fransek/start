@@ -1,5 +1,11 @@
 # @fransek/start
 
+## 0.10.0
+
+### Minor Changes
+
+- [#93](https://github.com/fransek/start/pull/93) [`4b43902`](https://github.com/fransek/start/commit/4b439024589b4cb5fef9475b9a254820a83b2148) Thanks [@fransek](https://github.com/fransek)! - `useTheme()` from `@fransek/start/theme` returns the theme on screen, `light` or `dark`, and a setter, for a theme switch without a system option. Under `auto` it is the system's theme and updates as that changes, until the visitor picks one. `resolveThemeMode(mode)` does the same outside React, and `followSystemTheme` takes a callback.
+
 ## 0.9.0
 
 ### Minor Changes
