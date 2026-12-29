@@ -13,10 +13,15 @@ interface Nitro {
 
 /**
  * Where PostHog receives events, and the name the browser calls it by under
- * the proxy: blocklists match PostHog's own path on any domain. The only path
- * renamed, since it is the only one of those that matters.
+ * the proxy: blocklists match PostHog's own path on any domain. `/e/` is its
+ * older path, which the SDK uses until its config has arrived. It is renamed
+ * too, so that a list taking it up does not cost the first events of a page.
  */
-export const EVENTS = { path: "/i/v0/e/", alias: "/events" };
+export const EVENTS = {
+  path: "/i/v0/e/",
+  earlyPath: "/e/",
+  alias: "/events",
+};
 
 /** The PostHog Cloud region of a host, or `undefined` for any other host. */
 function cloudRegion(host: string) {
