@@ -436,10 +436,15 @@ reload the route's loaders with `router.invalidate()`. A view that offers a
 retry of its own calls `useModuleContext().reloadModule()` from
 `@fransek/start/module`, the shell's retry.
 
-Two modules that must react to each other talk through an event bus in
-`src/shared/<subject>/` (`createEventBus`, `useEvent` from
-`@fransek/start/event`), never by importing each other. Check first that they
-are really two modules.
+Two modules that depend on the same state never import each other. Check first
+that they are really two modules, then pick by what is shared: server data is
+loaded by each, what the user is looking at goes in the URL, other page state
+is held by the page and passed as props, and live state many modules write goes
+in a small store in `src/shared/<subject>/`. An event bus there
+(`createEventBus`, `useEvent` from `@fransek/start/event`) is for announcing
+that something happened, where missing it is harmless, not for keeping state in
+sync. `start-architecture`, "Crossing module boundaries", has the full order
+and a dashboard example.
 
 ## Forms
 

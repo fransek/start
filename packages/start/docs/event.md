@@ -6,6 +6,18 @@ A typed event bus, for two modules that must not import each other. The module
 where something happens announces it and holds nothing of the result; the
 module that shows the result listens and keeps it in its own state.
 
+Use it for something that happened and that others may react to, where missing
+it is harmless. It is not a way to keep state in sync: a listener that arrives
+late has missed what was announced. When modules need the current value of
+something, share the value instead:
+
+- What the user is looking at, such as a date range or a filter, goes in the
+  URL. The page passes it to its loaders and to the modules as props.
+- Other state of the page is held by the page component, which passes down the
+  value and a callback.
+- Live state that several modules read and write goes in a small store outside
+  all of them, when props would re-render too much or need too much wiring.
+
 ## Usage
 
 Put the bus with the subject its events are about, outside either module:
@@ -53,6 +65,10 @@ A listener that throws does not stop the others: the error is reported as a
 component. The handler is kept in a ref, so it need not be memoized.
 
 ### Replay
+
+For an announcement that is still worth hearing late, such as a notice shown
+once its module has loaded. Needing it to learn a current value is a sign that
+the value is state, and belongs in one of the places above.
 
 `createEventBus({ replay: n })` keeps each event's last `n` payloads, and a
 listener that subscribes with `{ replay: true }` hears them first, oldest

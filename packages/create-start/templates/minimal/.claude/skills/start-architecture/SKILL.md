@@ -66,7 +66,8 @@ module's localized strings, which calls nothing.
 - **`src/routes`**: the page and API route tree. Pages live here.
 - **`src/server`**: the API server, which mounts every module's controller.
 - **`src/shared`**: what modules share without owning it: event contracts,
-  types two modules speak in, helpers several of them use the same way. It
+  types two modules speak in, helpers several of them use the same way, a
+  store for state no single module owns. It
   does not exist until a second module needs something: a helper with one
   caller belongs in that module.
 - **`src/components`**: presentational components used by more than one
@@ -296,24 +297,120 @@ last subscriber leaves.
 
 #### Crossing module boundaries
 
-An interaction in one module sometimes has to show up in another. Neither may
-reach into the other, so what passes between them goes in `src/shared`.
-Before reaching for that, check that the boundary is real: two modules that
-are always on screen together, and only ever talk about one subject, are
-usually one.
+Sometimes several modules on a page depend on the same piece of state, as
+when a dashboard is split into modules that all follow one date range.
+None of them may reach into another. First check that the boundary is real:
+pieces that are of no use without each other, or that cannot fail separately,
+are one module with several components and one store. Size alone is no reason
+to split.
 
-Where the boundary is real, prefer in order:
+Where the boundary is real, ask what is being shared and who owns it, and take
+the first of these that fits:
 
-1. **An event** (`createEventBus` from `@fransek/start/event`). The module
-   where the interaction happens announces it; the module that renders the
-   result listens and keeps what it needs in its own state.
-2. **State neither module owns**, read and written by both, only where the
-   state really has no single owner.
-3. **Reloading the page's loaders** with `router.invalidate()`, where the
-   change is too broad to describe locally.
+1. **Server data: don't share it.** Each module loads its own through its own
+   endpoint, with the query under `src/shared` if they need the same one.
+   After a write, `invalidateTags` drops what the loaders cached, and
+   `router.invalidate()` reruns the page's loaders.
+2. **What the user is looking at** (a date range, a filter, the selected
+   item): **the URL.** The page declares it in `validateSearch`, hands it to
+   the loaders through `loaderDeps`, and passes it to modules as props. Links,
+   the back button and server rendering then work without further code.
+3. **State of the page that does not belong in a URL** (what is hovered, an
+   unsaved selection): **the page component.** It holds the value in React
+   state and passes the modules the value and a callback.
+4. **Something happened, and others may react** ("todo created"): **an event**,
+   with `createEventBus` from `@fransek/start/event` and the bus in
+   `src/shared`. The listener keeps what it needs in its own state. Missing the
+   event must be harmless.
+5. **Live state that several modules read and write**, where props would
+   re-render too much or need too much wiring: **a small store** in
+   `src/shared/<subject>`, named after the subject and exposing actions rather
+   than a raw setter.
 
-A feature's own state never belongs in `src/shared`, however plausible a
-second reader sounds.
+**Don't sync state with events.** A listener that arrives late has missed them,
+so if it needs the current value, that value is state and belongs in 2, 3 or 5.
+Reaching for the bus's `replay` is often the sign.
+
+Whichever it is, each module should still render sensibly alone, given only
+its props. A feature's own state never belongs in `src/shared`, however
+plausible a second reader sounds.
+
+##### Example: a dashboard
+
+`revenue` and `orders` follow the same date range, and hovering a day in one
+highlights it in the other. The range is in the URL and the hovered day in the
+page, so neither module knows about the other:
+
+```tsx
+// src/routes/dashboard.tsx, with ranges = ["week", "month", "year"] as const
+// in src/shared/reports/range.ts
+export const Route = createFileRoute("/dashboard")({
+  validateSearch: z.object({
+    range: z.enum(ranges).default("month").catch("month"),
+  }),
+  loaderDeps: ({ search }) => ({ range: search.range }),
+  loader: ({ deps }) => ({
+    revenue: loadRevenue(deps.range),
+    orders: loadOrders(deps.range),
+  }),
+  component: DashboardPage,
+});
+
+function DashboardPage() {
+  const { range } = Route.useSearch();
+  const { revenue, orders } = Route.useLoaderData();
+  const navigate = Route.useNavigate();
+  const [day, setDay] = useState<string | null>(null);
+
+  return (
+    <>
+      <RangePicker
+        value={range}
+        onChange={(next) =>
+          void navigate({ search: (prev) => ({ ...prev, range: next }) })
+        }
+      />
+      <Revenue data={revenue} highlightedDay={day} onHighlightDay={setDay} />
+      <Orders data={orders} highlightedDay={day} onHighlightDay={setDay} />
+    </>
+  );
+}
+```
+
+Return from `loaderDeps` only what a loader uses: a change to any of it reruns
+every loader on the route, and a change to the rest of the URL reruns none.
+While the new data loads, each module keeps showing the old, although its other
+props have already changed.
+
+If the hovered day outgrows props, it moves to a store that the page creates
+and passes in:
+
+```tsx
+// src/shared/reports/highlight-store.ts
+export const createHighlightStore = () =>
+  createStore({
+    initialState: { day: null as string | null },
+    actions: ({ set }) => ({
+      highlight: (day: string) => set({ day }),
+      clear: () => set({ day: null }),
+    }),
+  });
+
+export type HighlightStore = ReturnType<typeof createHighlightStore>;
+
+// In DashboardPage
+const [highlight] = useState(createHighlightStore);
+<Revenue data={revenue} highlight={highlight} />;
+
+// In the module, which re-renders only when the day changes
+const day = useStore(highlight, (state) => state.day);
+```
+
+Create it in the page component, not in the loader, whose result has to be
+serialized. A store at module level in `src/shared` is one instance for every
+request the server handles, so it is safe only if it starts the same for
+everyone and is written only in the browser. State that depends on the user,
+the request or the page is created per page, as here.
 
 ### API client
 
