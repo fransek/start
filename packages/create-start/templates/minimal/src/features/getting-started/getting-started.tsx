@@ -7,7 +7,7 @@ import { useGettingStartedTranslations } from "./lib/translations";
 
 const ICONS = [Blocks, Network, FileCode];
 
-/** A module with no data of its own: it stops at the view and its strings. */
+/** A feature with no data of its own: it stops at the view and its strings. */
 function GettingStarted(props: ModuleProps<"section">) {
   const t = useGettingStartedTranslations();
 

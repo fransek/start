@@ -12,7 +12,7 @@ the package renders everywhere else.
 ## `createModule`
 
 ```tsx
-// src/modules/todos/todos.tsx
+// src/features/todos/todos.tsx
 import { useData } from "@fransek/start/api";
 import { createModule, type ModuleProps } from "@fransek/start/module";
 import type { loadTodos } from "./lib/loader";
@@ -29,7 +29,7 @@ export default createModule(Todos);
 ```
 
 ```ts
-// src/modules/todos/lib/loader.ts
+// src/features/todos/lib/loader.ts
 import { createLoader } from "@fransek/start/api";
 import { getTodos } from "../api";
 
@@ -38,8 +38,8 @@ export const loadTodos = createLoader(getTodos);
 
 ```tsx
 // src/routes/$locale/index.tsx
-import { loadTodos } from "#/modules/todos/lib/loader";
-import Todos from "#/modules/todos/todos";
+import { loadTodos } from "#/features/todos/lib/loader";
+import Todos from "#/features/todos/todos";
 
 export const Route = createFileRoute("/$locale/")({
   // Not awaited: the module suspends on its own while the page renders.
@@ -78,14 +78,24 @@ clears a caught error by itself.
 `useModuleContext()` returns `{ reloadModule }`, for a view inside the module
 that offers a retry of its own. Outside a module it is a no-op.
 
+### Several in one feature
+
+A feature whose parts load and fail apart, or go on different pages, can call
+`createModule` once for each, with a directory per module:
+`src/features/posts/modules/composer/composer.tsx` and
+`src/features/posts/modules/feed/feed.tsx`, say. Give each that needs initial
+data its own loader, and keep what they share in the feature's own directory. A
+retry in one reloads the route, so it also reruns the others' loaders, except
+those whose results are cached.
+
 ### Rendering a module inside another
 
-Modules do not import each other, so the page, which may import both, passes
-the inner one in. The outer module takes a `ReactNode` prop, or `children`,
+Features do not import each other, so the page, which may import both, passes
+the inner module in. The outer module takes a `ReactNode` prop, or `children`,
 and decides only where it goes:
 
 ```tsx
-// src/modules/todos/todos.tsx
+// src/features/todos/todos.tsx
 type TodosProps = ModuleProps<"section", typeof loadTodos> & {
   sidebar?: ReactNode;
 };

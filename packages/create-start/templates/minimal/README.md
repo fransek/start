@@ -17,7 +17,7 @@ left out until you add it, below.
 ## Where things are
 
 - `.claude/skills/` — agent skills on building with the package.
-  `start-architecture` says how the app is structured: modules, their
+  `start-architecture` says how the app is structured: features, their
   layers, and which may import which, which `pnpm lint` enforces.
   For the libraries underneath, add their own skills with
   [`npx skills add`](https://skills.sh): `better-auth/skills`,
@@ -30,12 +30,12 @@ left out until you add it, below.
 - `src/routes/robots[.]txt.ts`, `sitemap[.]xml.ts` and `site[.]webmanifest.ts`
   — served by handlers from `@fransek/start/seo`. Add a public page's path to
   the sitemap's `paths`.
-- `src/modules/` — features, one folder each, from the view down to the
+- `src/features/` — features, one folder each, from the view down to the
   controller and service. `greeting` is the example: the home page's
   greeting, its API and its tests. `header` and `getting-started` are
-  modules with no API of their own.
-- `src/routes/` — pages, which start their modules' loaders and lay them out.
-- `src/server/app.ts` — the Hono API, served under `/api`. Mount a module's
+  features with no API of their own.
+- `src/routes/` — pages, which start the modules' loaders and lay them out.
+- `src/server/app.ts` — the Hono API, served under `/api`. Mount a feature's
   controller here so the typed RPC client can see it.
 - `src/styles.css` — Tailwind and the `@fransek/ui` theme. Views are styled
   with utility classes and `@fransek/ui` components.
@@ -75,9 +75,9 @@ left out until you add it, below.
   staged files and Vitest runs the tests they affect; commitlint then checks
   the message is a Conventional Commit.
 - **Tests.** Unit tests sit beside the code as `*.test.ts`; see
-  `src/modules/greeting/server/service.test.ts` and `src/server/app.test.ts`.
+  `src/features/greeting/server/service.test.ts` and `src/server/app.test.ts`.
   Component tests render with Testing Library in happy-dom; see
-  `src/modules/header/components/theme-toggle.test.tsx`.
+  `src/features/header/components/theme-toggle.test.tsx`.
 
 ## Deploying to Vercel
 

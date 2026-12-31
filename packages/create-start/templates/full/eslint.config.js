@@ -38,7 +38,19 @@ export default [
           pattern: "src/components/*",
           partialMatch: false,
         },
-        { type: "module", pattern: "src/modules/*", partialMatch: false },
+        // Before `feature`, which would otherwise match a module's files too.
+        {
+          type: "module",
+          pattern: "src/features/*/modules/*",
+          capture: ["feature", "module"],
+          partialMatch: false,
+        },
+        {
+          type: "feature",
+          pattern: "src/features/*",
+          capture: ["feature"],
+          partialMatch: false,
+        },
         { type: "server", pattern: "src/server", partialMatch: false },
         { type: "route", pattern: "src/routes", partialMatch: false },
         { type: "db", pattern: "src/db", partialMatch: false },
@@ -71,9 +83,10 @@ export default [
               },
             },
             {
-              // `module` is absent, so one module may not import another. A
-              // module's own files are internal to its element and unchecked.
-              from: { element: { type: "module" } },
+              // `feature` is absent, so one feature may not import another, and
+              // `module`, so what a feature's modules share knows none of them.
+              // A feature's own files are internal to its element and unchecked.
+              from: { element: { type: "feature" } },
               allow: {
                 to: {
                   element: {
@@ -83,13 +96,37 @@ export default [
               },
             },
             {
+              // As a feature, plus what its own feature shares. `module` is
+              // absent, so modules of one feature may not import each other.
+              from: { element: { type: "module" } },
+              allow: [
+                {
+                  to: {
+                    element: {
+                      types: { anyOf: ["shared", "components", "db"] },
+                    },
+                  },
+                },
+                {
+                  to: {
+                    element: {
+                      type: "feature",
+                      captured: {
+                        feature: "{{from.element.captured.feature}}",
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+            {
               // No `components`: a JSON API has no UI. No `route`: the catch-all
               // at `src/routes/api/$.ts` imports the app to serve it, so the
               // reverse would be a cycle. No `db`: a table reached from here
               // skips the repository that owns it.
               from: { element: { type: "server" } },
               allow: {
-                to: { element: { types: { anyOf: ["shared", "module"] } } },
+                to: { element: { types: { anyOf: ["shared", "feature"] } } },
               },
             },
             {
@@ -103,6 +140,7 @@ export default [
                       anyOf: [
                         "shared",
                         "components",
+                        "feature",
                         "module",
                         "server",
                         "route",

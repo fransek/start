@@ -4,7 +4,7 @@ const en = {
   eyebrow: "Your app is running",
   failedTitle: "That did not work",
   description:
-    "That greeting came from the API: the greeting module's controller and service, called through the typed RPC client by its own view.",
+    "That greeting came from the API: the greeting feature's controller and service, called through the typed RPC client by its own view.",
   nameLabel: "Your name",
   namePlaceholder: "Ada",
   greet: "Greet me",

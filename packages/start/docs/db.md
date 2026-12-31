@@ -67,7 +67,7 @@ creating one fails, the dev server starts anyway and the database client says
 ## Queries
 
 ```ts
-// src/modules/todos/server/repository.ts
+// src/features/todos/server/repository.ts
 import { db, runQuery, runQueryRow } from "@fransek/start/db";
 import { todos } from "#/db/schema";
 import { and, eq } from "drizzle-orm";

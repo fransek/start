@@ -12,7 +12,7 @@ import {
   useRouterState,
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import Header from "../modules/header/header";
+import Header from "../features/header/header";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({

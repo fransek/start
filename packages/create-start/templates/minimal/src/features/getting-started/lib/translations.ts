@@ -6,20 +6,20 @@ const en = {
     {
       title: "Build a feature",
       description:
-        "Each feature is a module: its view, strings, API client, controller, service and repository in one folder.",
-      path: "src/modules/todos/",
+        "Each feature keeps its view, strings, API client, controller and service in one folder.",
+      path: "src/features/greeting/",
     },
     {
       title: "Mount its API",
       description:
-        "A module's controller is mounted on the Hono app, which types the RPC client the views call.",
+        "A feature's controller is mounted on the Hono app, which types the RPC client the views call.",
       path: "src/server/app.ts",
     },
     {
       title: "Put it on a page",
       description:
         "A page starts its modules' loaders and lays them out. This one is two modules.",
-      path: "src/routes/$locale/index.tsx",
+      path: "src/routes/index.tsx",
     },
   ],
 };
