@@ -335,11 +335,29 @@ Whichever it is, each module should still render sensibly alone, given only
 its props. A feature's own state never belongs in `src/shared`, however
 plausible a second reader sounds.
 
-##### Example: a dashboard
+An example of each, in the same order:
 
-`revenue` and `orders` follow the same date range, and hovering a day in one
-highlights it in the other. The range is in the URL and the hovered day in the
-page, so neither module knows about the other:
+##### 1. Server data: a composer and a feed
+
+`composer` is on both the home page and the profile page, above a list of
+posts: `feed` on one, `profile` on the other. It says that posts changed and
+reloads the page it is on, without knowing which list that is:
+
+```ts
+// In the composer
+const [error] = await client.createPost(text);
+invalidateTags(POSTS_TAG); // from src/shared/cache/tags.ts
+if (error) return setError(error);
+await router.invalidate();
+```
+
+Both lists cache their loaders under the tag, so the one that is not on screen
+is fresh on the next visit too. Without `invalidateTags`, a cached loader would
+hand the reload its old result.
+
+##### 2. The URL: a date range
+
+`revenue` and `orders` on a dashboard follow the same range:
 
 ```tsx
 // src/routes/dashboard.tsx, with ranges = ["week", "month", "year"] as const
@@ -360,7 +378,6 @@ function DashboardPage() {
   const { range } = Route.useSearch();
   const { revenue, orders } = Route.useLoaderData();
   const navigate = Route.useNavigate();
-  const [day, setDay] = useState<string | null>(null);
 
   return (
     <>
@@ -370,8 +387,8 @@ function DashboardPage() {
           void navigate({ search: (prev) => ({ ...prev, range: next }) })
         }
       />
-      <Revenue data={revenue} highlightedDay={day} onHighlightDay={setDay} />
-      <Orders data={orders} highlightedDay={day} onHighlightDay={setDay} />
+      <Revenue data={revenue} />
+      <Orders data={orders} />
     </>
   );
 }
@@ -382,8 +399,49 @@ every loader on the route, and a change to the rest of the URL reruns none.
 While the new data loads, each module keeps showing the old, although its other
 props have already changed.
 
-If the hovered day outgrows props, it moves to a store that the page creates
-and passes in:
+##### 3. The page component: a highlighted day
+
+Hovering a day in one chart highlights it in the other. It is not worth a
+link, so the dashboard page holds it:
+
+```tsx
+// In DashboardPage
+const [day, setDay] = useState<string | null>(null);
+
+<Revenue data={revenue} highlightedDay={day} onHighlightDay={setDay} />
+<Orders data={orders} highlightedDay={day} onHighlightDay={setDay} />
+```
+
+##### 4. An event: a new post in a long feed
+
+The reload in example 1 fetches every loader on the page again, and a feed
+with infinite scroll loses the pages after the first. There the composer
+announces the post instead, and still invalidates the tag:
+
+```ts
+// src/shared/posts/event-bus.ts
+export const postBus = createEventBus<{ "post:created": Post }>();
+
+// In the composer, instead of router.invalidate()
+postBus.emit("post:created", post);
+
+// In the feed, whose store holds the posts it has loaded
+useEvent(postBus, "post:created", store.actions.prepend);
+
+// In the profile, which shows one author
+useEvent(postBus, "post:created", (post) => {
+  if (post.authorId === authorId) store.actions.prepend(post);
+});
+```
+
+Missing the event is harmless: a list that is not on screen loads the post from
+the server on the next visit. The invalidation keeps the data right, and the
+event only makes the post show at once.
+
+##### 5. A shared store: the highlighted day, outgrown
+
+When many charts read and write the day of example 3, and each hover renders
+the whole page, the page creates a store and passes that instead:
 
 ```tsx
 // src/shared/reports/highlight-store.ts
@@ -400,9 +458,11 @@ export type HighlightStore = ReturnType<typeof createHighlightStore>;
 
 // In DashboardPage
 const [highlight] = useState(createHighlightStore);
-<Revenue data={revenue} highlight={highlight} />;
 
-// In the module, which re-renders only when the day changes
+<Revenue data={revenue} highlight={highlight} />
+<Orders data={orders} highlight={highlight} />
+
+// In each module, which re-renders only when the day changes
 const day = useStore(highlight, (state) => state.day);
 ```
 

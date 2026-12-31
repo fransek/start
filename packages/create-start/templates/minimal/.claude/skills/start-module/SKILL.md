@@ -444,7 +444,7 @@ in a small store in `src/shared/<subject>/`. An event bus there
 (`createEventBus`, `useEvent` from `@fransek/start/event`) is for announcing
 that something happened, where missing it is harmless, not for keeping state in
 sync. `start-architecture`, "Crossing module boundaries", has the full order
-and a dashboard example.
+and an example of each.
 
 ## Forms
 
