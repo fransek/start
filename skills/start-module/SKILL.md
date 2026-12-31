@@ -65,7 +65,7 @@ and `lib/` beside it. What several of them use stays in the feature's
 import what its feature shares, never another module. A feature with one module
 stays flat, as above, until a second arrives. A module goes in the feature whose
 data it is about, not the one whose page it appears on (`start-architecture`,
-"Modules in a feature").
+"Modules in a feature"). The full template's `auth` has three.
 
 **A feature never imports another feature**, and never calls another feature's
 endpoint through `api.<other>`. What two features share goes in
@@ -503,8 +503,8 @@ const draft = useStore(notesStore, (s) => s.draft);
 
 `noValidate` leaves the messages to the schema, in the app's language, rather
 than the browser's. `<FormState>` knows when an async `onSubmit` is in flight,
-so the store needs no pending flag of its own. The full template's `auth`,
-`reset-password` and `todos` features are worked examples.
+so the store needs no pending flag of its own. The full template's `auth`
+and `todos` features are worked examples.
 
 A field that validates `onChange` shows its error on blur, and the blur of a
 click on a submit button below it would push the button out from under the

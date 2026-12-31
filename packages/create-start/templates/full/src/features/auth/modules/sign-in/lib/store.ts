@@ -4,12 +4,13 @@ import { authClient, processAuthRequest } from "@fransek/start/auth";
 import { getTranslation } from "@fransek/start/i18n";
 import { toast } from "@fransek/start/toast";
 import { createStore } from "dharma-core/createStore";
+import { authErrorMessages } from "../../../lib/translations";
 import type { AuthMode } from "./auth-modes";
-import { authErrorMessages, translations } from "./translations";
+import { translations } from "./translations";
 
 export type AuthLinks = { resetPassword: string; verifyEmail: string };
 
-export type AuthState = {
+export type SignInState = {
   name: FieldState<string>;
   email: FieldState<string>;
   password: FieldState<string>;
@@ -18,7 +19,7 @@ export type AuthState = {
   notice: { mode: AuthMode; text: string } | null;
 };
 
-function initializeState(): AuthState {
+function initializeState(): SignInState {
   return {
     name: createFieldState(""),
     email: createFieldState(""),
@@ -27,7 +28,7 @@ function initializeState(): AuthState {
   };
 }
 
-export const authStore = createStore({
+export const signInStore = createStore({
   initialState: initializeState(),
   // Global, so it would otherwise keep a password typed on a visit to the
   // sign-in page until the next one.
@@ -126,4 +127,4 @@ export const authStore = createStore({
   },
 });
 
-export const { setName, setEmail, setPassword, submit } = authStore.actions;
+export const { setName, setEmail, setPassword, submit } = signInStore.actions;

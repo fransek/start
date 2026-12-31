@@ -4,7 +4,7 @@ import { AppError } from "@fransek/start/error";
 import { toast } from "@fransek/start/toast";
 import { Result } from "evercatch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { authStore, setEmail, setName, setPassword, submit } from "./store";
+import { setEmail, setName, setPassword, signInStore, submit } from "./store";
 
 // The layer below the store: Better Auth's client, through the package's
 // error handling.
@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 // Global, so what one test typed would reach the next.
-afterEach(() => authStore.reset());
+afterEach(() => signInStore.reset());
 
 describe("submit", () => {
   it("signs in with the trimmed email and resolves true", async () => {
@@ -50,7 +50,7 @@ describe("submit", () => {
       callbackURL: "/en/verify-email",
       fetchOptions: expect.anything(),
     });
-    expect(authStore.get().password.value).toBe("");
+    expect(signInStore.get().password.value).toBe("");
   });
 
   it("keeps Better Auth from following a sign-in to the verification page", async () => {
@@ -82,14 +82,14 @@ describe("submit", () => {
 
     expect(await submit("sign-in", links)).toBe(false);
     expect(toast.error).toHaveBeenCalledWith(failure);
-    expect(authStore.get().password.value).toBe("correct horse");
+    expect(signInStore.get().password.value).toBe("correct horse");
   });
 
   it("asks to check email when sign-up signs no one in", async () => {
     vi.mocked(processAuthRequest).mockResolvedValue(Result.ok({ token: null }));
 
     expect(await submit("sign-up", links)).toBe(false);
-    expect(authStore.get()).toMatchObject({
+    expect(signInStore.get()).toMatchObject({
       email: { value: " ada@example.com " },
       password: { value: "" },
       notice: { mode: "sign-up" },
@@ -104,7 +104,7 @@ describe("submit", () => {
       email: "ada@example.com",
       redirectTo: "/en/reset-password",
     });
-    expect(authStore.get()).toMatchObject({
+    expect(signInStore.get()).toMatchObject({
       email: { value: " ada@example.com " },
       notice: { mode: "forgot-password" },
     });

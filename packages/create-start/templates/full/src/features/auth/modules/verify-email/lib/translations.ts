@@ -8,7 +8,6 @@ const en = {
   failedTitle: "This link didn't work",
   failedDescription:
     "Verification links work once and expire after a while. Sign in and we'll email you a new one.",
-  toSignIn: "Go to sign in",
 };
 
 export const translations = { en };

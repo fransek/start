@@ -6,9 +6,9 @@ import {
   stripSearchParams,
 } from "@tanstack/react-router";
 import z from "zod";
-import Auth from "../../features/auth/auth";
-import { authModes } from "../../features/auth/lib/auth-modes";
-import { loadAuthFeatures } from "../../features/auth/lib/loader";
+import { authModes } from "../../features/auth/modules/sign-in/lib/auth-modes";
+import { loadAuthFeatures } from "../../features/auth/modules/sign-in/lib/loader";
+import SignIn from "../../features/auth/modules/sign-in/sign-in";
 
 const searchSchema = z.object({
   // Anything else, a typo in a shared link included, opens the sign-in form.
@@ -42,12 +42,12 @@ export const Route = createFileRoute("/$locale/sign-in")({
       description: { en: "Sign in or create an account." },
       noindex: true,
     }),
-  component: SignIn,
+  component: SignInPage,
 });
 
-function SignIn() {
+function SignInPage() {
   const { mode } = Route.useSearch();
   const { returnTo } = Route.useRouteContext();
   const { features } = Route.useLoaderData();
-  return <Auth data={features} mode={mode} returnTo={returnTo} />;
+  return <SignIn data={features} mode={mode} returnTo={returnTo} />;
 }
