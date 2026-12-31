@@ -198,9 +198,9 @@ A failure in the inner module leaves the outer one standing, but not the
 reverse: while the outer module is suspended or failed, nothing inside it
 renders. Modules that must not depend on each other that way go side by side
 on the page. Modules of one feature may import each other, but the page still
-composes them, since it starts their loaders. If the inner piece is only presentation, with no data or state of
-its own, it is a component: in the feature's `components/`, or in
-`src/components` if several features use it.
+composes them, since it starts their loaders. If the inner piece is only
+presentation, with no data or state of its own, it is a component: in the
+feature's `components/`, or in `src/components` if several features use it.
 
 ### API server
 
