@@ -29,7 +29,7 @@ tree-shake the same in a production build.
 | [Database](db.md)    | `db`     | The Drizzle client, `runQuery` and `runQueryRow`                                |
 | [Redis](redis.md)    | `redis`  | The optional Upstash client                                                     |
 | [Caching](cache.md)  | `cache`  | Browser promise caches with tags, and per-request memoization on the server     |
-| [Events](event.md)   | `event`  | A typed event bus for modules that must not import each other                   |
+| [Events](event.md)   | `event`  | A typed event bus for modules that must not depend on each other                |
 
 ## Features
 

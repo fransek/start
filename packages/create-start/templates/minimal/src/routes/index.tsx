@@ -1,9 +1,9 @@
 import { seo } from "@fransek/start/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import z from "zod";
-import GettingStarted from "../modules/getting-started/getting-started";
-import Greeting from "../modules/greeting/greeting";
-import { loadGreeting } from "../modules/greeting/lib/loader";
+import GettingStarted from "../features/getting-started/getting-started";
+import Greeting from "../features/greeting/greeting";
+import { loadGreeting } from "../features/greeting/lib/loader";
 
 export const Route = createFileRoute("/")({
   validateSearch: z.object({ name: z.string().optional() }),

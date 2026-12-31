@@ -40,7 +40,7 @@ const isFailure = (value: unknown) => Array.isArray(value) && value[0] != null;
  * beside a component takes that component with it.
  *
  * @example
- * // src/modules/todos/lib/loader.ts
+ * // src/features/todos/lib/loader.ts
  * export const loadTodos = createLoader(client.getTodos);
  *
  * // src/routes/$locale/index.tsx

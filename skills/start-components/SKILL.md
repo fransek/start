@@ -92,7 +92,7 @@ the file for the first time.
   the browser bundle in development; put it in its own file and accept that,
   or leave the email layout alone.
 - A shared presentational component the replacement is built from belongs in
-  `src/components/`, not in a module.
+  `src/components/`, not in a feature.
 
 Check the result with `typecheck` and `build`, then in the dev server: a
 module whose loader is still pending shows `Loading`, and one whose loader

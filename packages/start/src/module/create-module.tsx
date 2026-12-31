@@ -95,10 +95,10 @@ export function createModule<
  * arguments, so the page writes the loader call once:
  *
  * @example
- * // src/modules/todos/todos.tsx
+ * // src/features/todos/todos.tsx
  * export default createModule(Todos);
  *
- * // src/modules/todos/lib/loader.ts
+ * // src/features/todos/lib/loader.ts
  * export const loadTodos = createLoader(client.getTodos);
  *
  * // src/routes/$locale/index.tsx

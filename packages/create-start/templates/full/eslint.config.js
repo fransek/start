@@ -38,7 +38,7 @@ export default [
           pattern: "src/components/*",
           partialMatch: false,
         },
-        { type: "module", pattern: "src/modules/*", partialMatch: false },
+        { type: "feature", pattern: "src/features/*", partialMatch: false },
         { type: "server", pattern: "src/server", partialMatch: false },
         { type: "route", pattern: "src/routes", partialMatch: false },
         { type: "db", pattern: "src/db", partialMatch: false },
@@ -71,9 +71,9 @@ export default [
               },
             },
             {
-              // `module` is absent, so one module may not import another. A
-              // module's own files are internal to its element and unchecked.
-              from: { element: { type: "module" } },
+              // `feature` is absent, so one feature may not import another. A
+              // feature's own files are internal to its element and unchecked.
+              from: { element: { type: "feature" } },
               allow: {
                 to: {
                   element: {
@@ -89,7 +89,7 @@ export default [
               // skips the repository that owns it.
               from: { element: { type: "server" } },
               allow: {
-                to: { element: { types: { anyOf: ["shared", "module"] } } },
+                to: { element: { types: { anyOf: ["shared", "feature"] } } },
               },
             },
             {
@@ -103,7 +103,7 @@ export default [
                       anyOf: [
                         "shared",
                         "components",
-                        "module",
+                        "feature",
                         "server",
                         "route",
                         "entry",

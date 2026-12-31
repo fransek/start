@@ -2,43 +2,45 @@
 name: start-module
 description: >-
   Add a feature to an @fransek/start app the way its architecture expects: a
-  self-contained module under src/modules/<name> with a view wrapped in the
+  self-contained directory under src/features/<name> with a view wrapped in the
   module shell, its own strings, an API client and loader, and a Hono
   controller, service and repository, plus the page and the mount in
   src/server/app.ts. Use when asked to add a feature, page, endpoint, form or
   data model, or to remove one.
 ---
 
-# Adding a module
+# Adding a feature
 
-The app is composed of **modules**: vertical slices that each own everything
-from their queries to their rendered UI. A page arranges modules and starts
-their loaders; the API server mounts their controllers. Neither holds feature
-logic. Three properties follow, and are what the rules below protect:
+The app is composed of **features**: vertical slices that each own everything
+about one subject, from their queries to their rendered UI. What a feature
+renders is one or more **modules**, components wrapped with `createModule` that
+load and fail on their own. A page arranges modules and starts their loaders;
+the API server mounts the features' controllers. Neither holds feature logic.
+Three properties follow, and are what the rules below protect:
 
 - **A module is safe to drop anywhere.** It brings its own data, strings, and
   error and loading states.
 - **A feature is changed in one directory**, and deleted by deleting it.
 - **Failures are values.** Every layer returns a `Result` (see `start-errors`).
 
-The full template's `src/modules/todos` is a working module with every layer
+The full template's `src/features/todos` is a working feature with every layer
 but the gateway, and its tests. `start-architecture` explains what each layer
 is responsible for and why. Read `start-app` first for imports and the
-API, and `start-features` if the module needs a database or auth that the app
+API, and `start-features` if it needs a database or auth that the app
 does not have yet.
 
 ## Layout
 
 ```
-src/modules/<name>/
-├── <name>.tsx            View, the entry point, wrapped with createModule (there may be several)
-├── components/           View sub-components, once the view outgrows one file
+src/features/<name>/
+├── <name>.tsx            View, a module: wrapped with createModule (there may be several)
+├── components/           Components its modules use, once a view outgrows one file
 ├── lib/
-│   ├── translations.ts   Content: the module's strings
+│   ├── translations.ts   Content: the feature's strings
 │   ├── store.ts          State, if the view's own state is not enough
 │   ├── client.ts         API client
 │   ├── loader.ts         Loaders for the page, if there is initial data
-│   └── schemas.ts        Form schemas, only for a module with no controller
+│   └── schemas.ts        Form schemas, only for a feature with no controller
 └── server/
     ├── controller.ts     Routing, validation, serialization
     ├── service.ts        Business rules and who is asking
@@ -48,29 +50,29 @@ src/modules/<name>/
 ```
 
 Add only the layers the feature needs, from the view down, and stop as soon
-as the rest would be empty: a module may stop at the view, the state or the
+as the rest would be empty: a feature may stop at the view, the state or the
 API client, but may not have a repository nothing calls. The service is the
-one layer that may be skipped while those below it remain, when the module
+one layer that may be skipped while those below it remain, when the feature
 reads one source and decides nothing about the result. Add it the moment a
 second source or a real decision appears, and needing to know who is asking
 is one.
 
-**A module may have several entries.** Parts of one subject that load and fail
-apart, or go on different pages, are separate files at the module's root, each
+**A feature may have several modules.** Parts of one subject that load and fail
+apart, or go on different pages, are separate files at the feature's root, each
 wrapped with `createModule` and each with its own loader if it needs initial
-data: `composer.tsx` and `feed.tsx` in `posts`, say. They share the module's
-`lib/`. What pages do not place goes in `components/`
-(`start-architecture`, "Several entries in one module").
+data: `composer.tsx` and `feed.tsx` in `posts`, say. They share the feature's
+`lib/`. A module goes in the feature whose data it is about, not the one whose
+page it appears on (`start-architecture`, "Modules in a feature").
 
-**A module never imports another module**, and never calls another module's
-endpoint through `api.<other>`. What two modules share goes in
-`src/shared/` (created when a second module first needs it), shared
+**A feature never imports another feature**, and never calls another feature's
+endpoint through `api.<other>`. What two features share goes in
+`src/shared/` (created when a second feature first needs it), shared
 presentational components in `src/components/`, and tables in
-`src/db/schema.ts`. Pages and `src/server/app.ts` may import modules.
+`src/db/schema.ts`. Pages and `src/server/app.ts` may import features.
 To render a module inside another, the page passes it in as a prop
 (`start-architecture`, "A module inside another").
 
-## Example: a notes module
+## Example: a notes feature
 
 This assumes the database and auth are on (`start-features`). Imports inside
 the app are relative.
@@ -163,7 +165,7 @@ async function createNote(text: string) {
 export default { getNotes, createNote };
 ```
 
-**Request schemas** (`server/schemas.ts`), with messages from the module's
+**Request schemas** (`server/schemas.ts`), with messages from the feature's
 strings so the form and the endpoint reject the same input with the same
 words:
 
@@ -241,7 +243,7 @@ its `data` with `typeof loadNotes`, through a type-only import.
 **Keep it out of the view's file.** The router splits a page's component into
 a chunk of its own but leaves its loader in the bundle every visitor
 downloads, with everything the loader's file imports. A loader declared in
-`notes.tsx` would put the whole module there. For the same reason, a page
+`notes.tsx` would put the whole view there. For the same reason, a page
 imports only the view from the view's file: a constant its `validateSearch`
 needs goes in `lib/`, like the `auth-modes.ts` of the full template's `auth`.
 
@@ -252,11 +254,11 @@ emptied when the session changes. Pick `maxAge` by how the data changes:
 `Infinity` for what is fixed while the page is open (a deployment's features),
 seconds to minutes for what other people or devices change. A write drops the
 entries it made stale with `invalidateTags(...)` from `@fransek/start/cache`,
-after it settles and whether or not it failed. A tag lives in the module that
-writes it (`lib/cache.ts`) until a second module shows that data, then in
+after it settles and whether or not it failed. A tag lives in the feature that
+writes it (`lib/cache.ts`) until a second feature shows that data, then in
 `src/shared/cache/tags.ts`.
 
-**Content** (`lib/translations.ts`): every string the module renders, typed
+**Content** (`lib/translations.ts`): every string the feature renders, typed
 by the base locale so a missing key in another is a type error
 (`const sv: typeof en = { ... }`).
 
@@ -358,8 +360,8 @@ signed-in visitor on with `redirectSignedIn` and reads the path back through
 import { requireSignedIn } from "@fransek/start/auth";
 import { seo } from "@fransek/start/seo";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { loadNotes } from "../../modules/notes/lib/loader";
-import Notes from "../../modules/notes/notes";
+import { loadNotes } from "../../features/notes/lib/loader";
+import Notes from "../../features/notes/notes";
 
 export const Route = createFileRoute("/$locale/notes")({
   // Signed out, the visitor signs in and is sent back here. The context's
@@ -390,7 +392,7 @@ function NotesPage() {
 
 Await a loader only when the page's own behaviour depends on the outcome (a
 profile page that must become a 404), and even then start the others first.
-Pages hold no feature logic and no module strings.
+Pages hold no feature logic and no feature strings.
 
 ## State
 
@@ -400,11 +402,11 @@ client, roll back), move it to `lib/store.ts`, a `createStore` from
 `dharma-core` that the view reads with `useStore` from `dharma-react`. The
 store is the only layer besides the loader that calls the API client, it
 exposes state and actions rather than requests, and it holds failures as
-values. Make it **global** (one instance at module level) unless it is built
+values. Make it **global** (one instance at the top level of its file) unless it is built
 from loader data or the module renders more than once with separate state.
 
 ```ts
-// src/modules/notes/lib/store.ts
+// src/features/notes/lib/store.ts
 import type { AppError } from "@fransek/start/error";
 import type { FieldState } from "@fransek/form";
 import { createFieldState } from "@fransek/form";
@@ -434,7 +436,7 @@ The view reads it with `const { draft, error } = useStore(notesStore)`,
 or a selector (`useStore(notesStore, (s) => s.error)`) to re-render on
 less. A store built from loader data is created per load instead:
 `useMemo(() => createNotesStore(notes), [notes])`, so a reload replaces it
-(the todos module in the full template does this). Test a store directly in
+(the todos feature in the full template does this). Test a store directly in
 `lib/store.test.ts`, mocking `./client`, and call `store.reset()` after each
 test of a global one.
 
@@ -443,14 +445,15 @@ reload the route's loaders with `router.invalidate()`. A view that offers a
 retry of its own calls `useModuleContext().reloadModule()` from
 `@fransek/start/module`, the shell's retry.
 
-Two modules that depend on the same state never import each other. Check first
-that they are really two modules, then pick by what is shared: server data is
+Modules of one feature share state through its `lib/`. Two features that depend
+on the same state never import each other. Check first that they are really two
+features, then pick by what is shared: server data is
 loaded by each, what the user is looking at goes in the URL, other page state
-is held by the page and passed as props, and live state many modules write goes
+is held by the page and passed as props, and live state many features write goes
 in a small store in `src/shared/<subject>/`. An event bus there
 (`createEventBus`, `useEvent` from `@fransek/start/event`) is for announcing
 that something happened, where missing it is harmless, not for keeping state in
-sync. `start-architecture`, "Crossing module boundaries", has the full order
+sync. `start-architecture`, "Crossing feature boundaries", has the full order
 and an example of each.
 
 ## Forms
@@ -498,7 +501,7 @@ const draft = useStore(notesStore, (s) => s.draft);
 `noValidate` leaves the messages to the schema, in the app's language, rather
 than the browser's. `<FormState>` knows when an async `onSubmit` is in flight,
 so the store needs no pending flag of its own. The full template's `auth`,
-`reset-password` and `todos` modules are worked examples.
+`reset-password` and `todos` features are worked examples.
 
 A field that validates `onChange` shows its error on blur, and the blur of a
 click on a submit button below it would push the button out from under the
@@ -509,16 +512,16 @@ beside the input, as in `todos`, needs none.
 
 ## Checklist
 
-Inside the module:
+Inside the feature:
 
-1. Every entry file wrapping its view with `createModule`.
+1. Every module at the feature's root wrapped with `createModule`.
 2. Strings in `lib/translations.ts` from the start.
 3. Only the layers the feature needs.
 4. A global store, unless one of the two reasons for a per-instance one applies.
 5. Initial data: a `GET` route, a client function, `createLoader` in
    `lib/loader.ts`, and a page that starts it without awaiting.
-6. Every import points at the module itself, the package, `src/shared`,
-   `src/components` or `src/db`, never at another module.
+6. Every import points at the feature itself, the package, `src/shared`,
+   `src/components` or `src/db`, never at another feature.
 
 Outside it, which is the whole cost:
 
@@ -546,9 +549,9 @@ the file opts into with `// @vitest-environment happy-dom` as its first line;
 mock `useParams` from `@tanstack/react-router` when nothing renders a router,
 since translations read the `$locale` param.
 
-## Removing a module
+## Removing a feature
 
-Delete `src/modules/<name>/` and its page, unmount its controller, remove its
+Delete `src/features/<name>/` and its page, unmount its controller, remove its
 sitemap entries and any cache tags, remove its tables and generate a
 migration (drop them in a later deploy than the one that stops reading
 them), and delete anything in `src/shared` or `src/components` that only it

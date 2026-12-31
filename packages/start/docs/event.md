@@ -2,10 +2,10 @@
 
 `@fransek/start/event`
 
-A typed event bus, for two modules that must not import each other. The module
+A typed event bus, for modules that must not depend on each other. The module
 where something happens announces it and holds nothing of the result; the
-module that shows the result listens and keeps it in its own state. It serves
-several `createModule` components in one directory the same way.
+module that shows the result listens and keeps it in its own state. They may
+be in two features, or in one.
 
 Use it for something that happened and that others may react to, where missing
 it is harmless. It is not a way to keep state in sync: a listener that arrives
@@ -21,7 +21,8 @@ something, share the value instead:
 
 ## Usage
 
-Put the bus with the subject its events are about, outside either module:
+Put the bus with the subject its events are about: in `src/shared` when two
+features use it, and in the feature's `lib/` when only one does:
 
 ```ts
 // src/shared/posts/event-bus.ts

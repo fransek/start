@@ -21,7 +21,7 @@ Related skills:
 
 - `start-architecture` — how the app is structured, and which code may import
   which.
-- `start-module` — adding a feature: the module layers, page and endpoint.
+- `start-module` — adding a feature: its layers, modules, page and endpoint.
 - `start-errors` — `Result`, `AppError`, and how a failure travels.
 - `start-features` — turning on the database, auth, analytics, email, Redis
   or more languages.
@@ -39,7 +39,7 @@ Related skills:
 | `src/server.ts`            | The server entry, `createStartEntry`; `onResponse` there changes any response    |
 | `src/routes/`              | Pages. With more than one locale, they live under `src/routes/$locale/`         |
 | `src/routes/api/$.ts`      | The catch-all that hands `/api/*` to Hono. Never add API routes beside it       |
-| `src/modules/<name>/`      | Feature modules (see `start-module`)                                            |
+| `src/features/<name>/`     | The app's features (see `start-module`)                                         |
 | `src/db/schema.ts`         | The Drizzle schema (or `src/db/schema/index.ts`), once the app has a database   |
 | `src/styles.css`           | Tailwind and the `@fransek/ui` theme; views use its classes and components      |
 | `src/start.components.tsx` | Replacements for the package's components, if any                               |
@@ -185,7 +185,7 @@ value, so the build leaves the chunk out. Not `NODE_ENV`, which is
 
 ## Strings
 
-A view renders no literal user-facing strings. Each module keeps its own in
+A view renders no literal user-facing strings. Each feature keeps its own in
 `lib/translations.ts`, read with `useTranslation` inside React and
 `getTranslation` outside it (both from `@fransek/start/i18n`); see
 `start-module`. A page's `seo` title and description are the exception:

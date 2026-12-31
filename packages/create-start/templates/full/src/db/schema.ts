@@ -71,7 +71,7 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at"),
 });
 
-/** The todos module's table: one user's list. */
+/** The todos feature's table: one user's list. */
 export const todos = pgTable(
   "todos",
   {

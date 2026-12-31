@@ -6,9 +6,9 @@ import {
   stripSearchParams,
 } from "@tanstack/react-router";
 import z from "zod";
-import Auth from "../../modules/auth/auth";
-import { authModes } from "../../modules/auth/lib/auth-modes";
-import { loadAuthFeatures } from "../../modules/auth/lib/loader";
+import Auth from "../../features/auth/auth";
+import { authModes } from "../../features/auth/lib/auth-modes";
+import { loadAuthFeatures } from "../../features/auth/lib/loader";
 
 const searchSchema = z.object({
   // Anything else, a typo in a shared link included, opens the sign-in form.

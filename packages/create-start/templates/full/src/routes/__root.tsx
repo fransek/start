@@ -15,8 +15,8 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import type { ReactNode } from "react";
-import Footer from "../modules/footer/footer";
-import Header from "../modules/header/header";
+import Footer from "../features/footer/footer";
+import Header from "../features/header/header";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({

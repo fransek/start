@@ -9,8 +9,8 @@ import { rateLimit } from "@fransek/start/security/rate-limit";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { csrf } from "hono/csrf";
-import { authController } from "../modules/auth/server/controller";
-import { todosController } from "../modules/todos/server/controller";
+import { authController } from "../features/auth/server/controller";
+import { todosController } from "../features/todos/server/controller";
 
 export const app = new Hono().basePath("/api");
 

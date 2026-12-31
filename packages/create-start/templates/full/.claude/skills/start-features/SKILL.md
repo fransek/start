@@ -69,7 +69,7 @@ go in `.env.local`, which is not committed. A blank variable counts as unset.
    `"db:migrate": "drizzle-kit migrate"`, `"db:studio": "drizzle-kit studio"`.
 6. Set `DATABASE_URL` in `.env.local` and `.env.example`.
 
-Query only from a module's repository, through `db`, `runQuery` and
+Query only from a repository in `src/features`, through `db`, `runQuery` and
 `runQueryRow` from `@fransek/start/db` (see `start-module`). The area is server-only. After
 changing the schema, run `db:generate` and `db:migrate`, and commit the
 migration under `drizzle/`.
@@ -126,7 +126,7 @@ Then:
 - Sign in and out with `authClient` from `@fransek/start/auth`, wrapped in
   `processAuthRequest(...)` to get a `Result`, then call the function from
   `useReloadSession()` so the router picks up the new session. The full
-  template's `src/modules/auth/auth.tsx` is a working example.
+  template's `src/features/auth/auth.tsx` is a working example.
 - To add a Better Auth plugin (admin, organization, …), export
   `auth = createAuth({ plugins })` (`@fransek/start/auth/create`) from
   `src/start.auth.ts` and `authClient = createAuthClient({ plugins })`
@@ -266,7 +266,7 @@ must be installed.
    } satisfies Translations;
    ```
 
-5. Every module's `lib/translations.ts`, and every page's `seo` title and
+5. The `lib/translations.ts` of everything in `src/features`, and every page's `seo` title and
    description, now needs each locale; the type checker lists what is
    missing.
 

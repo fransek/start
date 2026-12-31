@@ -191,7 +191,7 @@ function Todos() {
 it calls `fn` and passes the result through `toLoaderResult`.
 
 ```ts
-// src/modules/todos/lib/loader.ts
+// src/features/todos/lib/loader.ts
 import { createLoader } from "@fransek/start/api";
 
 export const loadTodos = createLoader(getTodos, {

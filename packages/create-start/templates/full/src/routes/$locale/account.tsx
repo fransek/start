@@ -1,7 +1,7 @@
 import { requireSignedIn } from "@fransek/start/auth";
 import { seo } from "@fransek/start/seo";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import Account from "../../modules/account/account";
+import Account from "../../features/account/account";
 
 export const Route = createFileRoute("/$locale/account")({
   // A signed-out visitor signs in first and comes back here.
