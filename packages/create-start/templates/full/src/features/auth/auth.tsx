@@ -1,4 +1,4 @@
-import { Form, FormState } from "@fransek/form";
+import { Form } from "@fransek/form";
 import { zodValidator } from "@fransek/form/zod";
 import { useDataOrThrow } from "@fransek/start/api";
 import { useReloadSession } from "@fransek/start/auth";
@@ -7,11 +7,12 @@ import { useLocale } from "@fransek/start/i18n";
 import type { ModuleProps } from "@fransek/start/module";
 import { createModule } from "@fransek/start/module";
 import { Alert } from "@fransek/ui/alert";
-import { Button, buttonStyles } from "@fransek/ui/button";
-import { Card } from "@fransek/ui/card";
-import { cn, mergeProps } from "@fransek/ui/utils";
+import { buttonStyles } from "@fransek/ui/button";
+import { cn } from "@fransek/ui/utils";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useStore } from "dharma-react/useStore";
+import { AuthCard } from "./components/auth-card";
+import { SubmitButton } from "./components/submit-button";
 import type { AuthMode } from "./lib/auth-modes";
 import type { loadAuthFeatures } from "./lib/loader";
 import { authSchema } from "./lib/schemas";
@@ -87,103 +88,77 @@ function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
   }
 
   return (
-    <Card {...mergeProps(props, { className: "w-full max-w-sm" })}>
-      <Card.Content className="gap-6 p-6">
-        <Card.Header className="flex flex-col gap-1">
-          <Card.Title render={<h1 />} className="heading-lg">
-            {copy.title}
-          </Card.Title>
-          <Card.Description>{copy.description}</Card.Description>
-        </Card.Header>
-        {notice?.mode === mode && (
-          <Alert variant="success" role="status">
-            <Alert.Description>{notice.text}</Alert.Description>
-          </Alert>
-        )}
-        <Form
-          noValidate
-          className="flex flex-col gap-4"
-          onSubmit={handleSubmit}
-        >
-          {signingUp && (
-            <FormInput
-              state={name}
-              onChange={setName}
-              validation={{ onChange: zodValidator(authSchema.name) }}
-              label={t.name}
-              autoComplete="name"
-            />
-          )}
+    <AuthCard {...props} title={copy.title} description={copy.description}>
+      {notice?.mode === mode && (
+        <Alert variant="success" role="status">
+          <Alert.Description>{notice.text}</Alert.Description>
+        </Alert>
+      )}
+      <Form noValidate className="flex flex-col gap-4" onSubmit={handleSubmit}>
+        {signingUp && (
           <FormInput
-            state={email}
-            onChange={setEmail}
-            validation={{ onChange: zodValidator(authSchema.email) }}
-            label={t.email}
-            type="email"
-            autoComplete="email"
+            state={name}
+            onChange={setName}
+            validation={{ onChange: zodValidator(authSchema.name) }}
+            label={t.name}
+            autoComplete="name"
           />
-          {!forgotPassword && (
-            <FormInput
-              state={password}
-              onChange={setPassword}
-              validation={{
-                onChange: zodValidator(
-                  signingUp ? authSchema.newPassword : authSchema.password,
-                ),
-              }}
-              label={t.password}
-              type="password"
-              autoComplete={signingUp ? "new-password" : "current-password"}
-              description={signingUp ? t.passwordHint : undefined}
-            />
-          )}
-          <FormState>
-            {({ isSubmitting }) => (
-              <Button
-                type="submit"
-                disabled={isSubmitting}
-                className="mt-2 w-full"
-                // Keeps focus in the field: its blur would show its error and
-                // push the button out from under the pointer before mouseup,
-                // losing the click. Submitting validates every field anyway.
-                onMouseDown={(event) => event.preventDefault()}
-              >
-                {copy.submit}
-              </Button>
-            )}
-          </FormState>
-        </Form>
-        {/* The same page with another mode keeps the store, so what was typed
+        )}
+        <FormInput
+          state={email}
+          onChange={setEmail}
+          validation={{ onChange: zodValidator(authSchema.email) }}
+          label={t.email}
+          type="email"
+          autoComplete="email"
+        />
+        {!forgotPassword && (
+          <FormInput
+            state={password}
+            onChange={setPassword}
+            validation={{
+              onChange: zodValidator(
+                signingUp ? authSchema.newPassword : authSchema.password,
+              ),
+            }}
+            label={t.password}
+            type="password"
+            autoComplete={signingUp ? "new-password" : "current-password"}
+            description={signingUp ? t.passwordHint : undefined}
+          />
+        )}
+        <SubmitButton>{copy.submit}</SubmitButton>
+      </Form>
+      {/* The same page with another mode keeps the store, so what was typed
             in the email field carries over. */}
-        <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center">
+        <Link
+          to="/$locale/sign-in"
+          params={{ locale }}
+          search={{
+            mode: mode === "sign-in" ? "sign-up" : "sign-in",
+            redirect: returnTo,
+          }}
+          className={linkStyles}
+        >
+          {signingUp
+            ? t.toSignIn
+            : forgotPassword
+              ? t.backToSignIn
+              : t.toSignUp}
+        </Link>
+        {mode === "sign-in" && features.passwordReset && (
           <Link
             to="/$locale/sign-in"
             params={{ locale }}
-            search={{
-              mode: mode === "sign-in" ? "sign-up" : "sign-in",
-              redirect: returnTo,
-            }}
+            search={{ mode: "forgot-password", redirect: returnTo }}
             className={linkStyles}
           >
-            {signingUp
-              ? t.toSignIn
-              : forgotPassword
-                ? t.backToSignIn
-                : t.toSignUp}
+            {t.toForgotPassword}
           </Link>
-          {mode === "sign-in" && features.passwordReset && (
-            <Link
-              to="/$locale/sign-in"
-              params={{ locale }}
-              search={{ mode: "forgot-password", redirect: returnTo }}
-              className={linkStyles}
-            >
-              {t.toForgotPassword}
-            </Link>
-          )}
-        </div>
-      </Card.Content>
-    </Card>
+        )}
+      </div>
+    </AuthCard>
   );
 }
 

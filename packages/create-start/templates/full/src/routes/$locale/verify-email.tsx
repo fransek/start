@@ -1,7 +1,7 @@
 import { seo } from "@fransek/start/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import z from "zod";
-import VerifyEmail from "../../features/verify-email/verify-email";
+import VerifyEmail from "../../features/auth/verify-email";
 
 // Better Auth verifies the link before redirecting here, adding `?error=` only
 // when it could not.

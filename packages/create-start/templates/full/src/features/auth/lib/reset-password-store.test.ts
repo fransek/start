@@ -4,7 +4,11 @@ import { AppError } from "@fransek/start/error";
 import { toast } from "@fransek/start/toast";
 import { Result } from "evercatch";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetPasswordStore, setPassword, submit } from "./store";
+import {
+  resetPasswordStore,
+  setPassword,
+  submit,
+} from "./reset-password-store";
 
 vi.mock("@fransek/start/auth", () => ({
   authClient: { resetPassword: vi.fn() },

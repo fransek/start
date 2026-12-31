@@ -60,8 +60,8 @@ is one.
 **A feature may have several modules.** Parts of one subject that load and fail
 apart, or go on different pages, are separate files at the feature's root, each
 wrapped with `createModule` and each with its own loader if it needs initial
-data: `composer.tsx` and `feed.tsx` in `posts`, say. They share the feature's
-`lib/`. A module goes in the feature whose data it is about, not the one whose
+data, as the sign-in form, `reset-password.tsx` and `verify-email.tsx` of the
+full template's `auth` are. They share the feature's `lib/` and `components/`. A module goes in the feature whose data it is about, not the one whose
 page it appears on (`start-architecture`, "Modules in a feature").
 
 **A feature never imports another feature**, and never calls another feature's
@@ -500,8 +500,8 @@ const draft = useStore(notesStore, (s) => s.draft);
 
 `noValidate` leaves the messages to the schema, in the app's language, rather
 than the browser's. `<FormState>` knows when an async `onSubmit` is in flight,
-so the store needs no pending flag of its own. The full template's `auth`,
-`reset-password` and `todos` features are worked examples.
+so the store needs no pending flag of its own. The full template's `auth`
+and `todos` features are worked examples.
 
 A field that validates `onChange` shows its error on blur, and the blur of a
 click on a submit button below it would push the button out from under the

@@ -71,10 +71,10 @@ use the same container, with a database of their own.
 - `src/features/` — features, one folder each, from the view down to the
   repository. `todos` is the example, with every layer and its tests: a
   signed-in user's list, stored in Postgres, with its state in a
-  `dharma-core` store in `lib/store.ts`. `auth` is the sign-in,
-  sign-up and forgot-password form, `reset-password` the page the emailed
-  reset link opens, `verify-email` the page the verification link lands on,
-  `account` the page only a signed-in user can open, and
+  `dharma-core` store in `lib/store.ts`. `auth` is a feature with three
+  modules: the sign-in, sign-up and forgot-password form, `reset-password`,
+  which the emailed reset link opens, and `verify-email`, where the
+  verification link lands. `account` is the page only a signed-in user can open.
   `header` and `getting-started` are features with no API of their own.
 - `src/routes/$locale/` — pages, which start the modules' loaders and lay
   them out. Every page lives under a locale. `account.tsx` shows how a page

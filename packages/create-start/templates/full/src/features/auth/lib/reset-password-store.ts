@@ -4,7 +4,7 @@ import { authClient, processAuthRequest } from "@fransek/start/auth";
 import { getTranslation } from "@fransek/start/i18n";
 import { toast } from "@fransek/start/toast";
 import { createStore } from "dharma-core/createStore";
-import { resetPasswordErrorMessages, translations } from "./translations";
+import { authErrorMessages, translations } from "./translations";
 
 const t = () => getTranslation(translations);
 
@@ -27,14 +27,14 @@ export const resetPasswordStore = createStore({
         }),
         {
           description: "Resetting password",
-          messagesByCode: resetPasswordErrorMessages,
+          messagesByCode: authErrorMessages,
         },
       );
       if (error) {
         toast.error(error);
         return false;
       }
-      toast.success(t().success);
+      toast.success(t().passwordChanged);
       return true;
     },
   }),

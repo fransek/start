@@ -2,7 +2,7 @@ import { seo } from "@fransek/start/seo";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import z from "zod";
-import ResetPassword from "../../features/reset-password/reset-password";
+import ResetPassword from "../../features/auth/reset-password";
 
 // Better Auth redirects here from the emailed link with `?token=` when it is
 // valid and `?error=INVALID_TOKEN` when it is not.
