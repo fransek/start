@@ -11,15 +11,26 @@ import { buttonStyles } from "@fransek/ui/button";
 import { cn } from "@fransek/ui/utils";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useStore } from "dharma-react/useStore";
-import { AuthCard } from "./components/auth-card";
-import { SubmitButton } from "./components/submit-button";
+import { AuthCard } from "../../components/auth-card";
+import { SubmitButton } from "../../components/submit-button";
+import { newPasswordSchema } from "../../lib/schemas";
+import { useAuthTranslations } from "../../lib/translations";
 import type { AuthMode } from "./lib/auth-modes";
 import type { loadAuthFeatures } from "./lib/loader";
-import { authSchema } from "./lib/schemas";
-import { authStore, setEmail, setName, setPassword, submit } from "./lib/store";
-import { useAuthTranslations } from "./lib/translations";
+import { signInSchema } from "./lib/schemas";
+import {
+  setEmail,
+  setName,
+  setPassword,
+  signInStore,
+  submit,
+} from "./lib/store";
+import { useSignInTranslations } from "./lib/translations";
 
-export interface AuthProps extends ModuleProps<"div", typeof loadAuthFeatures> {
+export interface SignInProps extends ModuleProps<
+  "div",
+  typeof loadAuthFeatures
+> {
   /** The form to show. The page keeps it in the URL, so each has its own link. */
   mode: AuthMode;
   /**
@@ -34,8 +45,14 @@ export interface AuthProps extends ModuleProps<"div", typeof loadAuthFeatures> {
  * through Better Auth's browser client. A starting point: add providers beside
  * it.
  */
-function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
-  const t = useAuthTranslations();
+function SignIn({
+  data,
+  mode: requestedMode,
+  returnTo,
+  ...props
+}: SignInProps) {
+  const t = useSignInTranslations();
+  const shared = useAuthTranslations();
   const locale = useLocale();
   const router = useRouter();
   const reloadSession = useReloadSession();
@@ -45,7 +62,7 @@ function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
     requestedMode === "forgot-password" && !features.passwordReset
       ? "sign-in"
       : requestedMode;
-  const { name, email, password, notice } = useStore(authStore);
+  const { name, email, password, notice } = useStore(signInStore);
   const signingUp = mode === "sign-up";
   const forgotPassword = mode === "forgot-password";
   const copy = {
@@ -99,7 +116,7 @@ function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
           <FormInput
             state={name}
             onChange={setName}
-            validation={{ onChange: zodValidator(authSchema.name) }}
+            validation={{ onChange: zodValidator(signInSchema.name) }}
             label={t.name}
             autoComplete="name"
           />
@@ -107,7 +124,7 @@ function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
         <FormInput
           state={email}
           onChange={setEmail}
-          validation={{ onChange: zodValidator(authSchema.email) }}
+          validation={{ onChange: zodValidator(signInSchema.email) }}
           label={t.email}
           type="email"
           autoComplete="email"
@@ -118,13 +135,13 @@ function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
             onChange={setPassword}
             validation={{
               onChange: zodValidator(
-                signingUp ? authSchema.newPassword : authSchema.password,
+                signingUp ? newPasswordSchema : signInSchema.password,
               ),
             }}
             label={t.password}
             type="password"
             autoComplete={signingUp ? "new-password" : "current-password"}
-            description={signingUp ? t.passwordHint : undefined}
+            description={signingUp ? shared.passwordHint : undefined}
           />
         )}
         <SubmitButton>{copy.submit}</SubmitButton>
@@ -162,4 +179,4 @@ function Auth({ data, mode: requestedMode, returnTo, ...props }: AuthProps) {
   );
 }
 
-export default createModule(Auth);
+export default createModule(SignIn);

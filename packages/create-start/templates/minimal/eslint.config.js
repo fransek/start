@@ -38,7 +38,19 @@ export default [
           pattern: "src/components/*",
           partialMatch: false,
         },
-        { type: "feature", pattern: "src/features/*", partialMatch: false },
+        // Before `feature`, which would otherwise match a module's files too.
+        {
+          type: "module",
+          pattern: "src/features/*/modules/*",
+          capture: ["feature", "module"],
+          partialMatch: false,
+        },
+        {
+          type: "feature",
+          pattern: "src/features/*",
+          capture: ["feature"],
+          partialMatch: false,
+        },
         { type: "server", pattern: "src/server", partialMatch: false },
         { type: "route", pattern: "src/routes", partialMatch: false },
         { type: "db", pattern: "src/db", partialMatch: false },
@@ -71,8 +83,9 @@ export default [
               },
             },
             {
-              // `feature` is absent, so one feature may not import another. A
-              // feature's own files are internal to its element and unchecked.
+              // `feature` is absent, so one feature may not import another, and
+              // `module`, so what a feature's modules share knows none of them.
+              // A feature's own files are internal to its element and unchecked.
               from: { element: { type: "feature" } },
               allow: {
                 to: {
@@ -81,6 +94,30 @@ export default [
                   },
                 },
               },
+            },
+            {
+              // As a feature, plus what its own feature shares. `module` is
+              // absent, so modules of one feature may not import each other.
+              from: { element: { type: "module" } },
+              allow: [
+                {
+                  to: {
+                    element: {
+                      types: { anyOf: ["shared", "components", "db"] },
+                    },
+                  },
+                },
+                {
+                  to: {
+                    element: {
+                      type: "feature",
+                      captured: {
+                        feature: "{{from.element.captured.feature}}",
+                      },
+                    },
+                  },
+                },
+              ],
             },
             {
               // No `components`: a JSON API has no UI. No `route`: the catch-all
@@ -104,6 +141,7 @@ export default [
                         "shared",
                         "components",
                         "feature",
+                        "module",
                         "server",
                         "route",
                         "entry",

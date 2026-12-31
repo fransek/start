@@ -111,6 +111,10 @@ that shape the architecture:
   through the client. Where two features offer the same operation, share the
   query under `src/shared` and let each keep its own endpoint.
 
+- **A module never imports another module, even of its own feature.** In a
+  feature with several, a module may import what the feature shares, but the
+  shared code imports none of its modules, so each can be changed or deleted
+  alone (see [Modules in a feature](#modules-in-a-feature)).
 - **The application layer composes features and does not reach past them.**
   Pages and the API server may import features, but not `src/db`: a table
   reached from there is data access that skipped the repository that owns it.
@@ -197,8 +201,7 @@ that function, which would start a request on every render.
 A failure in the inner module leaves the outer one standing, but not the
 reverse: while the outer module is suspended or failed, nothing inside it
 renders. Modules that must not depend on each other that way go side by side
-on the page. Modules of one feature may import each other, but the page still
-composes them, since it starts their loaders. If the inner piece is only
+on the page. If the inner piece is only
 presentation, with no data or state of its own, it is a component: in the
 feature's `components/`, or in `src/components` if several features use it.
 
@@ -232,8 +235,8 @@ are organised by where they run:
 
 ```
 src/features/<name>/
-├── <name>.tsx            View, a module (there may be several)
-├── components/           Components its modules use, never placed by a page
+├── <name>.tsx            View, the feature's module
+├── components/           Components the view uses, never placed by a page
 ├── lib/                  Client-side layers
 │   ├── translations.ts     Content
 │   ├── store.ts            State
@@ -253,6 +256,9 @@ it calls are also omitted.** A feature may stop at the state, at the API
 client, or at the view; it may not have state that no view reads, or a
 repository that nothing calls. The service is the one exception: it may be
 bypassed while the layers below it remain.
+
+That is a feature with one module, as most are. One with several gives each a
+directory of its own (see [Modules in a feature](#modules-in-a-feature)).
 
 ### View
 
@@ -278,21 +284,34 @@ something useful.
 #### Modules in a feature
 
 A feature is about ownership: the code that changes, and is deleted, together.
-A module is about what loads and fails on its own. Most features have one
-module. One whose parts wait, fail or are placed separately has several:
+A module is about what loads and fails on its own. A feature whose parts wait,
+fail or are placed separately has several modules, each in a directory under
+`modules/`:
 
 ```
 src/features/posts/
-├── composer.tsx          Module: writes a post
-├── feed.tsx              Module: everyone's posts
-├── profile-posts.tsx     Module: one author's posts
-├── components/           Shared by the modules, never placed by a page
-├── lib/                  One API client, one set of strings, a loader per module
-└── server/
+├── modules/
+│   ├── composer/
+│   │   └── composer.tsx          Writes a post
+│   ├── feed/
+│   │   ├── feed.tsx              Everyone's posts
+│   │   └── lib/                  Its store, loader and strings
+│   └── profile-posts/
+│       ├── profile-posts.tsx     One author's posts
+│       └── lib/
+├── components/                   Shared by the modules
+├── lib/                          Shared: the API client, the cache tag
+└── server/                       One for the feature
 ```
 
-- **Every component file at the feature's root is a module.** What only the
-  feature itself renders goes in `components/`.
+- **What one module uses lives in its directory**, with the same `components/`
+  and `lib/` as a feature has. It moves up to the feature when a second module
+  needs it. `server/` is always the feature's: an API belongs to the subject.
+- **A module imports its own files and what its feature shares**, never another
+  module, and what the feature shares imports no module.
+- **A feature with one module has no `modules/`.** Its view and layers sit at
+  its root, as in the layout above. When a second module arrives, move the
+  first one's view, and the layers only it uses, into `modules/<name>/`.
 - **A module that needs initial data has its own loader and `data` prop**, so
   that it can wait and fail alone. A retry in one still reloads the route,
   which reruns every loader on the page whose result is not cached.
@@ -309,15 +328,15 @@ src/features/posts/
 Place modules side by side on the page: one rendered inside another does not
 show while the outer one is loading or has failed.
 
-What the modules of a feature share stays in its `lib/`, not in `src/shared`.
+What the modules of a feature share stays in the feature, not in `src/shared`.
 The composer is on both the home page and the profile page, and need not know
 which list is below it. By default it drops what the lists cached and reloads
 the page's loaders:
 
 ```ts
-// composer.tsx
+// modules/composer/composer.tsx
 const [error] = await client.createPost(text);
-invalidateTags(POSTS_TAG); // from lib/cache.ts
+invalidateTags(POSTS_TAG); // from the feature's lib/cache.ts
 if (error) return setError(error);
 await router.invalidate();
 ```
@@ -327,16 +346,16 @@ scroll loses the pages after the first. There, keep the `invalidateTags`, for
 the list that is not on screen, and announce the post instead of reloading:
 
 ```ts
-// lib/event-bus.ts
+// lib/event-bus.ts, shared by the three modules
 export const postsBus = createEventBus<{ created: Post }>();
 
-// composer.tsx, instead of router.invalidate()
+// modules/composer/composer.tsx, instead of router.invalidate()
 postsBus.emit("created", post);
 
-// feed.tsx, whose store holds the posts it has loaded
+// modules/feed/feed.tsx, whose store holds the posts it has loaded
 useEvent(postsBus, "created", store.actions.prepend);
 
-// profile-posts.tsx
+// modules/profile-posts/profile-posts.tsx
 useEvent(postsBus, "created", (post) => {
   if (post.authorId === authorId) store.actions.prepend(post);
 });

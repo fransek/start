@@ -126,7 +126,7 @@ Then:
 - Sign in and out with `authClient` from `@fransek/start/auth`, wrapped in
   `processAuthRequest(...)` to get a `Result`, then call the function from
   `useReloadSession()` so the router picks up the new session. The full
-  template's `src/features/auth/auth.tsx` is a working example.
+  template's `src/features/auth/modules/sign-in/sign-in.tsx` is a working example.
 - To add a Better Auth plugin (admin, organization, …), export
   `auth = createAuth({ plugins })` (`@fransek/start/auth/create`) from
   `src/start.auth.ts` and `authClient = createAuthClient({ plugins })`

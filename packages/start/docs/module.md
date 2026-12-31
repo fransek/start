@@ -81,10 +81,12 @@ that offers a retry of its own. Outside a module it is a no-op.
 ### Several in one feature
 
 A feature whose parts load and fail apart, or go on different pages, can call
-`createModule` once for each: `composer.tsx` and `feed.tsx` in
-`src/features/posts`, say. Give each that needs initial data its own loader, and
-let them share the rest of the feature's directory. A retry in one reloads the route, so
-it also reruns the others' loaders, except those whose results are cached.
+`createModule` once for each, with a directory per module:
+`src/features/posts/modules/composer/composer.tsx` and
+`src/features/posts/modules/feed/feed.tsx`, say. Give each that needs initial
+data its own loader, and keep what they share in the feature's own directory. A
+retry in one reloads the route, so it also reruns the others' loaders, except
+those whose results are cached.
 
 ### Rendering a module inside another
 

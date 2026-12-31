@@ -3,8 +3,9 @@ import type { ModuleProps } from "@fransek/start/module";
 import { createModule } from "@fransek/start/module";
 import { buttonStyles } from "@fransek/ui/button";
 import { Link } from "@tanstack/react-router";
-import { AuthCard } from "./components/auth-card";
-import { useAuthTranslations } from "./lib/translations";
+import { AuthCard } from "../../components/auth-card";
+import { useAuthTranslations } from "../../lib/translations";
+import { useVerifyEmailTranslations } from "./lib/translations";
 
 export interface VerifyEmailProps extends ModuleProps<"div"> {
   /** Set when Better Auth rejected the link; it verifies before redirecting. */
@@ -17,16 +18,15 @@ export interface VerifyEmailProps extends ModuleProps<"div"> {
  * is to say how it went.
  */
 function VerifyEmail({ failed, ...props }: VerifyEmailProps) {
-  const t = useAuthTranslations();
+  const t = useVerifyEmailTranslations();
+  const shared = useAuthTranslations();
   const locale = useLocale();
 
   return (
     <AuthCard
       {...props}
-      title={failed ? t.verificationFailedTitle : t.verifiedTitle}
-      description={
-        failed ? t.verificationFailedDescription : t.verifiedDescription
-      }
+      title={failed ? t.failedTitle : t.verifiedTitle}
+      description={failed ? t.failedDescription : t.verifiedDescription}
     >
       {failed ? (
         <Link
@@ -34,7 +34,7 @@ function VerifyEmail({ failed, ...props }: VerifyEmailProps) {
           params={{ locale }}
           className={buttonStyles({ variant: "outline" })}
         >
-          {t.goToSignIn}
+          {shared.goToSignIn}
         </Link>
       ) : (
         <Link to="/$locale" params={{ locale }} className={buttonStyles({})}>

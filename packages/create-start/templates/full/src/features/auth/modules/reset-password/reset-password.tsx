@@ -9,15 +9,12 @@ import { buttonStyles } from "@fransek/ui/button";
 import { cn } from "@fransek/ui/utils";
 import { Link } from "@tanstack/react-router";
 import { useStore } from "dharma-react/useStore";
-import { AuthCard } from "./components/auth-card";
-import { SubmitButton } from "./components/submit-button";
-import {
-  resetPasswordStore,
-  setPassword,
-  submit,
-} from "./lib/reset-password-store";
-import { authSchema } from "./lib/schemas";
-import { useAuthTranslations } from "./lib/translations";
+import { AuthCard } from "../../components/auth-card";
+import { SubmitButton } from "../../components/submit-button";
+import { newPasswordSchema } from "../../lib/schemas";
+import { useAuthTranslations } from "../../lib/translations";
+import { resetPasswordStore, setPassword, submit } from "./lib/store";
+import { useResetPasswordTranslations } from "./lib/translations";
 
 export interface ResetPasswordProps extends ModuleProps<"div"> {
   /**
@@ -29,7 +26,8 @@ export interface ResetPasswordProps extends ModuleProps<"div"> {
 
 /** Choosing a new password from the link a password reset email carries. */
 function ResetPassword({ token, ...props }: ResetPasswordProps) {
-  const t = useAuthTranslations();
+  const t = useResetPasswordTranslations();
+  const shared = useAuthTranslations();
   const locale = useLocale();
   const reloadSession = useReloadSession();
   const password = useStore(resetPasswordStore, (state) => state.password);
@@ -48,10 +46,8 @@ function ResetPassword({ token, ...props }: ResetPasswordProps) {
   return (
     <AuthCard
       {...props}
-      title={token ? t.resetPasswordTitle : t.resetLinkExpiredTitle}
-      description={
-        token ? t.resetPasswordDescription : t.resetLinkExpiredDescription
-      }
+      title={token ? t.title : t.expiredTitle}
+      description={token ? t.description : t.expiredDescription}
     >
       {token && (
         <Form
@@ -62,13 +58,13 @@ function ResetPassword({ token, ...props }: ResetPasswordProps) {
           <FormInput
             state={password}
             onChange={setPassword}
-            validation={{ onChange: zodValidator(authSchema.newPassword) }}
-            label={t.newPassword}
+            validation={{ onChange: zodValidator(newPasswordSchema) }}
+            label={t.password}
             type="password"
             autoComplete="new-password"
-            description={t.passwordHint}
+            description={shared.passwordHint}
           />
-          <SubmitButton>{t.savePassword}</SubmitButton>
+          <SubmitButton>{t.submit}</SubmitButton>
         </Form>
       )}
       <Link
@@ -77,7 +73,7 @@ function ResetPassword({ token, ...props }: ResetPasswordProps) {
         search={token ? {} : { mode: "forgot-password" }}
         className={linkStyles}
       >
-        {token ? t.goToSignIn : t.askForNewLink}
+        {token ? shared.goToSignIn : t.askForNewLink}
       </Link>
     </AuthCard>
   );

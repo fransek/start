@@ -33,8 +33,8 @@ does not have yet.
 
 ```
 src/features/<name>/
-├── <name>.tsx            View, a module: wrapped with createModule (there may be several)
-├── components/           Components its modules use, once a view outgrows one file
+├── <name>.tsx            View, the feature's module, wrapped with createModule
+├── components/           Components the view uses, once it outgrows one file
 ├── lib/
 │   ├── translations.ts   Content: the feature's strings
 │   ├── store.ts          State, if the view's own state is not enough
@@ -58,11 +58,14 @@ second source or a real decision appears, and needing to know who is asking
 is one.
 
 **A feature may have several modules.** Parts of one subject that load and fail
-apart, or go on different pages, are separate files at the feature's root, each
-wrapped with `createModule` and each with its own loader if it needs initial
-data, as the sign-in form, `reset-password.tsx` and `verify-email.tsx` of the
-full template's `auth` are. They share the feature's `lib/` and `components/`. A module goes in the feature whose data it is about, not the one whose
-page it appears on (`start-architecture`, "Modules in a feature").
+apart, or go on different pages, each get a directory:
+`src/features/posts/modules/feed/feed.tsx`, with the module's own `components/`
+and `lib/` beside it. What several of them use stays in the feature's
+`components/` and `lib/`, and `server/` is always the feature's. A module may
+import what its feature shares, never another module. A feature with one module
+stays flat, as above, until a second arrives. A module goes in the feature whose
+data it is about, not the one whose page it appears on (`start-architecture`,
+"Modules in a feature"). The full template's `auth` has three.
 
 **A feature never imports another feature**, and never calls another feature's
 endpoint through `api.<other>`. What two features share goes in
@@ -514,14 +517,15 @@ beside the input, as in `todos`, needs none.
 
 Inside the feature:
 
-1. Every module at the feature's root wrapped with `createModule`.
+1. Every module wrapped with `createModule`, and in a directory of its own under
+   `modules/` if there are several.
 2. Strings in `lib/translations.ts` from the start.
 3. Only the layers the feature needs.
 4. A global store, unless one of the two reasons for a per-instance one applies.
 5. Initial data: a `GET` route, a client function, `createLoader` in
    `lib/loader.ts`, and a page that starts it without awaiting.
 6. Every import points at the feature itself, the package, `src/shared`,
-   `src/components` or `src/db`, never at another feature.
+   `src/components` or `src/db`, never at another feature or another module.
 
 Outside it, which is the whole cost:
 
