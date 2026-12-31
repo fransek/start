@@ -227,7 +227,7 @@ are organised by where they run:
 
 ```
 src/modules/<name>/
-├── <name>.tsx            View, the module's entry point
+├── <name>.tsx            View, the module's entry point (there may be several)
 ├── components/           View sub-components, if the view is large enough to split
 ├── lib/                  Client-side layers
 │   ├── translations.ts     Content
@@ -260,14 +260,79 @@ The entry file wraps the view with `createModule` from
 `@fransek/start/module`: an error boundary with a localized fallback and a
 retry that reloads the route, and a suspense boundary with a pending state.
 The shell is what makes a module safe to place anywhere: a failure inside it
-degrades that module, not the page. A module whose parts fail independently
-may nest its own boundary around the part that can fail; it still recovers
-through the module's one retry, which a view reaches through
-`useModuleContext`.
+degrades that module, not the page. A part inside the view that can fail on
+its own may get a boundary of its own; it still recovers through the module's
+retry, which a view reaches through `useModuleContext`. Parts that a page can
+place side by side are better as
+[several entries](#several-entries-in-one-module).
 
 A module that receives loader data decides what a failure looks like: either
 escalate every failure to the boundary, or handle it and still render
 something useful.
+
+#### Several entries in one module
+
+The directory is about ownership: the code that changes, and is deleted,
+together. `createModule` is about what loads and fails on its own. The two need
+not match one to one, so a module may have several entries, each a component
+wrapped with `createModule` that a page places by itself:
+
+```
+src/modules/posts/
+├── composer.tsx          Entry: writes a post
+├── feed.tsx              Entry: everyone's posts
+├── profile-posts.tsx     Entry: one author's posts
+├── components/           Shared by the entries, never placed by a page
+├── lib/                  One API client, one set of strings, a loader per entry
+└── server/
+```
+
+- **Every file at the module's root is an entry.** What only the module itself
+  renders goes in `components/`.
+- **An entry that needs initial data has its own loader and `data` prop**, so
+  that it can wait and fail alone. A retry in one still reloads the route,
+  which reruns every loader on the page whose result is not cached, as it does
+  with separate modules.
+- **All entries are about one subject.** An entry that could be deleted without
+  the rest noticing is probably a module of its own. A `dashboard` module that
+  collects unrelated features because they share a page is what this rule is
+  against.
+
+Place entries side by side on the page: one rendered inside another does not
+show while the outer one is loading or has failed.
+
+What the entries share stays in the module's `lib/`, not in `src/shared`. The
+composer is on both the home page and the profile page, and need not know which
+list is below it. By default it drops what the lists cached and reloads the
+page's loaders:
+
+```ts
+// composer.tsx
+const [error] = await client.createPost(text);
+invalidateTags(POSTS_TAG); // from lib/cache.ts
+if (error) return setError(error);
+await router.invalidate();
+```
+
+That fetches every uncached loader on the page again, and a feed with infinite
+scroll loses the pages after the first. There, keep the `invalidateTags`, for
+the list that is not on screen, and announce the post instead of reloading:
+
+```ts
+// lib/event-bus.ts
+export const postsBus = createEventBus<{ created: Post }>();
+
+// composer.tsx, instead of router.invalidate()
+postsBus.emit("created", post);
+
+// feed.tsx, whose store holds the posts it has loaded
+useEvent(postsBus, "created", store.actions.prepend);
+
+// profile-posts.tsx
+useEvent(postsBus, "created", (post) => {
+  if (post.authorId === authorId) store.actions.prepend(post);
+});
+```
 
 ### Content
 
@@ -300,9 +365,10 @@ last subscriber leaves.
 Sometimes several modules on a page depend on the same piece of state, as
 when a dashboard is split into modules that all follow one date range.
 None of them may reach into another. First check that the boundary is real:
-pieces that are of no use without each other, or that cannot fail separately,
-are one module with several components and one store. Size alone is no reason
-to split.
+pieces about one subject, which would be deleted together, are one module, even
+if they load and fail apart or sit on different pages (see
+[Several entries in one module](#several-entries-in-one-module)). Size alone is
+no reason to split.
 
 Where the boundary is real, ask what is being shared and who owns it, and take
 the first of these that fits:
@@ -337,23 +403,26 @@ plausible a second reader sounds.
 
 An example of each, in the same order:
 
-##### 1. Server data: a composer and a feed
+##### 1. Server data: a post count
 
-`composer` is on both the home page and the profile page, above a list of
-posts: `feed` on one, `profile` on the other. It says that posts changed and
-reloads the page it is on, without knowing which list that is:
+`profile` shows how many posts its user has written, which changes when the
+`posts` module creates one. Each has its own endpoint. All they share is the
+tag, in `src/shared/cache/tags.ts`, which `profile` puts on its loader:
 
 ```ts
-// In the composer
-const [error] = await client.createPost(text);
-invalidateTags(POSTS_TAG); // from src/shared/cache/tags.ts
-if (error) return setError(error);
+// src/modules/profile/lib/loader.ts
+export const loadProfile = createLoader(client.getProfile, {
+  cache: { maxAge: 60_000, tags: [POSTS_TAG] },
+});
+
+// In the posts module, after creating a post
+invalidateTags(POSTS_TAG);
 await router.invalidate();
 ```
 
-Both lists cache their loaders under the tag, so the one that is not on screen
-is fresh on the next visit too. Without `invalidateTags`, a cached loader would
-hand the reload its old result.
+`posts` does not know who shows its data, and `profile` is fresh whether or not
+it was on screen. Without `invalidateTags`, a cached loader would hand the
+reload its old result.
 
 ##### 2. The URL: a date range
 
@@ -412,31 +481,25 @@ const [day, setDay] = useState<string | null>(null);
 <Orders data={orders} highlightedDay={day} onHighlightDay={setDay} />
 ```
 
-##### 4. An event: a new post in a long feed
+##### 4. An event: an onboarding step
 
-The reload in example 1 fetches every loader on the page again, and a feed
-with infinite scroll loses the pages after the first. There the composer
-announces the post instead, and still invalidates the tag:
+`onboarding` shows a checklist, and ticks off "Write your first post" when it
+hears of one:
 
 ```ts
 // src/shared/posts/event-bus.ts
-export const postBus = createEventBus<{ "post:created": Post }>();
+export const postBus = createEventBus<{ "post:created": { id: number } }>();
 
-// In the composer, instead of router.invalidate()
-postBus.emit("post:created", post);
+// In the posts module
+postBus.emit("post:created", { id: post.id });
 
-// In the feed, whose store holds the posts it has loaded
-useEvent(postBus, "post:created", store.actions.prepend);
-
-// In the profile, which shows one author
-useEvent(postBus, "post:created", (post) => {
-  if (post.authorId === authorId) store.actions.prepend(post);
-});
+// In the onboarding module, whose store holds the completed steps
+useEvent(postBus, "post:created", () => store.actions.complete("first-post"));
 ```
 
-Missing the event is harmless: a list that is not on screen loads the post from
-the server on the next visit. The invalidation keeps the data right, and the
-event only makes the post show at once.
+Missing the event is harmless: the checklist loads its progress from the server,
+so one that was not on screen is right on the next visit. The event only makes
+the step tick at once.
 
 ##### 5. A shared store: the highlighted day, outgrown
 

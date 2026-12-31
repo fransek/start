@@ -31,7 +31,7 @@ does not have yet.
 
 ```
 src/modules/<name>/
-├── <name>.tsx            View, the entry point, wrapped with createModule
+├── <name>.tsx            View, the entry point, wrapped with createModule (there may be several)
 ├── components/           View sub-components, once the view outgrows one file
 ├── lib/
 │   ├── translations.ts   Content: the module's strings
@@ -54,6 +54,13 @@ one layer that may be skipped while those below it remain, when the module
 reads one source and decides nothing about the result. Add it the moment a
 second source or a real decision appears, and needing to know who is asking
 is one.
+
+**A module may have several entries.** Parts of one subject that load and fail
+apart, or go on different pages, are separate files at the module's root, each
+wrapped with `createModule` and each with its own loader if it needs initial
+data: `composer.tsx` and `feed.tsx` in `posts`, say. They share the module's
+`lib/`. What pages do not place goes in `components/`
+(`start-architecture`, "Several entries in one module").
 
 **A module never imports another module**, and never calls another module's
 endpoint through `api.<other>`. What two modules share goes in
@@ -504,7 +511,7 @@ beside the input, as in `todos`, needs none.
 
 Inside the module:
 
-1. Entry file wrapping the view with `createModule`.
+1. Every entry file wrapping its view with `createModule`.
 2. Strings in `lib/translations.ts` from the start.
 3. Only the layers the feature needs.
 4. A global store, unless one of the two reasons for a per-instance one applies.

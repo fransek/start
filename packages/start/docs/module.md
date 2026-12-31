@@ -78,6 +78,14 @@ clears a caught error by itself.
 `useModuleContext()` returns `{ reloadModule }`, for a view inside the module
 that offers a retry of its own. Outside a module it is a no-op.
 
+### Several in one directory
+
+A feature whose parts load and fail apart, or go on different pages, can call
+`createModule` once for each: `composer.tsx` and `feed.tsx` in
+`src/modules/posts`, say. Give each that needs initial data its own loader, and
+let them share the rest of the directory. A retry in one reloads the route, so
+it also reruns the others' loaders, except those whose results are cached.
+
 ### Rendering a module inside another
 
 Modules do not import each other, so the page, which may import both, passes

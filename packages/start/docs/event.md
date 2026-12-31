@@ -4,7 +4,8 @@
 
 A typed event bus, for two modules that must not import each other. The module
 where something happens announces it and holds nothing of the result; the
-module that shows the result listens and keeps it in its own state.
+module that shows the result listens and keeps it in its own state. It serves
+several `createModule` components in one directory the same way.
 
 Use it for something that happened and that others may react to, where missing
 it is harmless. It is not a way to keep state in sync: a listener that arrives
