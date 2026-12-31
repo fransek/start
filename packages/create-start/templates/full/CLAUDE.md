@@ -47,7 +47,7 @@ the commit message and so never passes through the hook.
 
 ## Conventions
 
-- **Features never import other features**, and the other directions between
+- **Features never import other features, nor modules other modules**, and the other directions between
   `src` elements are enforced too: `eslint-plugin-boundaries` in
   `eslint.config.js` fails `pnpm lint` on any import it does not allow. Share
   through `src/shared`, `src/components` or `src/db` instead; pages and
